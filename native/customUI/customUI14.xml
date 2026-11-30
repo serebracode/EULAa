@@ -1,41 +1,42 @@
 <customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui">
   <ribbon><tabs><tab id="stfTab" label="STF Лицензии">
     <group id="stfAssembly" label="Договор">
-      <button id="stfNew" label="Карточка договора" size="large" imageMso="FileNew" onAction="STF_OnAction"/>
-      <button id="stfBuild" label="Собрать договор, счёт и акт" size="large" imageMso="FileSaveAsWordDocx" onAction="STF_OnAction"/>
-      <button id="stfCheck" label="Проверить" onAction="STF_OnAction"/>
-      <button id="stfSave" label="Сохранить в библиотеку" onAction="STF_OnAction"/>
+      <button id="stfNew" label="Карточка договора" size="large" imageMso="FileNew" onAction="STFCore.STF_OnAction"/>
+      <button id="stfBuild" label="Собрать договор, счёт и акт" size="large" imageMso="FileSaveAsWordDocx" onAction="STFCore.STF_OnAction"/>
+      <button id="stfCheck" label="Проверить" onAction="STFCore.STF_OnAction"/>
+      <button id="stfSave" label="Сохранить в библиотеку" onAction="STFCore.STF_OnAction"/>
     </group>
     <group id="stfTemplates" label="Шаблоны и модули">
-      <button id="stfContract" label="Шаблон договора" onAction="STF_OnAction"/>
-      <button id="stfInvoice" label="Шаблон счёта" onAction="STF_OnAction"/>
-      <button id="stfAct" label="Шаблон акта" onAction="STF_OnAction"/>
-      <button id="stfModule" label="Добавить модуль DOCX" onAction="STF_OnAction"/>
-      <button id="stfRules" label="Связи открытого модуля" onAction="STF_OnAction"/>
-      <button id="stfField" label="Вставить переменную" onAction="STF_OnAction"/>
+      <button id="stfContract" label="Шаблон договора" onAction="STFCore.STF_OnAction"/>
+      <button id="stfInvoice" label="Шаблон счёта" onAction="STFCore.STF_OnAction"/>
+      <button id="stfAct" label="Шаблон акта" onAction="STFCore.STF_OnAction"/>
+      <button id="stfModule" label="Добавить модуль DOCX" onAction="STFCore.STF_OnAction"/>
+      <button id="stfRules" label="Связи открытого модуля" onAction="STFCore.STF_OnAction"/>
+      <button id="stfField" label="Вставить переменную" onAction="STFCore.STF_OnAction"/>
     </group>
     <group id="stfNumbering" label="Нумерация Word">
-      <button id="stfArticle" label="Статья" onAction="STF_OnAction"/>
-      <button id="stfClause" label="Пункт" onAction="STF_OnAction"/>
-      <button id="stfSubclause" label="Подпункт" onAction="STF_OnAction"/>
-      <button id="stfNumber" label="Обновить номера" onAction="STF_OnAction"/>
+      <button id="stfArticle" label="Статья" onAction="STFCore.STF_OnAction"/>
+      <button id="stfClause" label="Пункт" onAction="STFCore.STF_OnAction"/>
+      <button id="stfSubclause" label="Подпункт" onAction="STFCore.STF_OnAction"/>
+      <button id="stfNumber" label="Обновить номера" onAction="STFCore.STF_OnAction"/>
     </group>
     <group id="stfLocal" label="Локальная библиотека">
-      <button id="stfLibrary" label="Открыть библиотеку" onAction="STF_OnAction"/>
-      <button id="stfRestore" label="Восстановить редакцию" onAction="STF_OnAction"/>
-      <button id="stfBackup" label="Резервная копия ZIP" onAction="STF_OnAction"/>
-      <button id="stfRoot" label="Папка библиотеки" onAction="STF_OnAction"/>
+      <button id="stfLibrary" label="Открыть библиотеку" onAction="STFCore.STF_OnAction"/>
+      <button id="stfRestore" label="Восстановить редакцию" onAction="STFCore.STF_OnAction"/>
+      <button id="stfBackup" label="Резервная копия ZIP" onAction="STFCore.STF_OnAction"/>
+      <button id="stfRoot" label="Папка библиотеки" onAction="STFCore.STF_OnAction"/>
     </group>
     <group id="stfGitHub" label="GitHub по желанию">
-      <button id="stfSyncSettings" label="Настроить синхронизацию" onAction="STF_OnAction"/>
-      <button id="stfToken" label="Токен в Keychain" onAction="STF_OnAction"/>
-      <button id="stfSync" label="Синхронизировать" onAction="STF_OnAction"/>
-      <button id="stfResolve" label="Разрешить конфликт" onAction="STF_OnAction"/>
-      <button id="stfDeleteToken" label="Удалить токен" onAction="STF_OnAction"/>
+      <button id="stfSyncSettings" label="Настроить синхронизацию" onAction="STFCore.STF_OnAction"/>
+      <button id="stfToken" label="Токен в Keychain" onAction="STFCore.STF_OnAction"/>
+      <button id="stfSync" label="Синхронизировать" onAction="STFCore.STF_OnAction"/>
+      <button id="stfResolve" label="Разрешить конфликт" onAction="STFCore.STF_OnAction"/>
+      <button id="stfDeleteToken" label="Удалить токен" onAction="STFCore.STF_OnAction"/>
     </group>
     <group id="stfSupport" label="Помощь">
-      <button id="stfHelp" label="Как пользоваться" onAction="STF_OnAction"/>
-      <button id="stfTests" label="Самопроверка в Word" onAction="STF_OnAction"/>
+      <button id="stfDiagnostics" label="Диагностика VBA" onAction="STFDiagnostics.STF_DiagnosticAction"/>
+      <button id="stfHelp" label="Как пользоваться" onAction="STFCore.STF_OnAction"/>
+      <button id="stfTests" label="Самопроверка в Word" onAction="STFCore.STF_OnAction"/>
     </group>
   </tab></tabs></ribbon>
 </customUI>

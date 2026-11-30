@@ -30,6 +30,29 @@ class NativePackageTests(unittest.TestCase):
                 if name.endswith('.rels'):
                     self.assertFalse(any(r.get('TargetMode') == 'External' for r in ET.fromstring(z.read(name))))
 
+    def test_word_supplemental_macro_catalog(self):
+        with zipfile.ZipFile(ARTIFACT) as z:
+            rels = ET.fromstring(z.read('word/_rels/vbaProject.bin.rels'))
+            self.assertTrue(any(r.get('Type') == 'http://schemas.microsoft.com/office/2006/relationships/wordVbaData' and r.get('Target') == 'vbaData.xml' for r in rels))
+            types = ET.fromstring(z.read('[Content_Types].xml'))
+            self.assertTrue(any(r.get('PartName') == '/word/vbaData.xml' and r.get('ContentType') == 'application/vnd.ms-word.vbaData+xml' for r in types))
+            ns = 'http://schemas.microsoft.com/office/word/2006/wordml'
+            catalog = ET.fromstring(z.read('word/vbaData.xml'))
+            self.assertEqual(catalog.tag, '{%s}vbaSuppData' % ns)
+            expected = set()
+            for module in (ROOT/'native/vba').glob('*.bas'):
+                for name in re.findall(r'(?im)^Public Sub ([A-Za-z_][A-Za-z_0-9]*)\s*\(', module.read_text()):
+                    expected.add('STFLicenseBuilder.' + module.stem + '.' + name)
+            actual = []
+            for macro in catalog.findall('.//{%s}mcd' % ns):
+                name = macro.get('{%s}name' % ns)
+                actual.append(name)
+                self.assertEqual(macro.get('{%s}macroName' % ns), name.upper())
+                self.assertEqual(macro.get('{%s}bEncrypt' % ns), '00')
+                self.assertEqual(macro.get('{%s}cmg' % ns), '56')
+            self.assertEqual(set(actual), expected)
+            self.assertEqual(len(actual), len(expected))
+
     def test_independent_vba_extraction_preserves_every_module_and_russian(self):
         from oletools.olevba import VBA_Parser
         parser = VBA_Parser(str(ARTIFACT))
@@ -51,12 +74,13 @@ class NativePackageTests(unittest.TestCase):
     def test_ribbon_dispatch_has_no_missing_or_duplicate_commands(self):
         ribbon = ET.parse(ROOT / 'native/customUI/customUI14.xml')
         ns = {'r':'http://schemas.microsoft.com/office/2009/07/customui'}
-        ids = [n.get('id') for n in ribbon.findall('.//r:button', ns)]
+        buttons = ribbon.findall('.//r:button', ns)
+        ids = [n.get('id') for n in buttons if n.get('id') != 'stfDiagnostics']
         self.assertGreater(len(ids), 20)
         self.assertEqual(len(ids), len(set(ids)))
         dispatch = (ROOT / 'native/vba/STFCore.bas').read_text()
         self.assertEqual(set(ids), set(re.findall(r'Case "(stf[^"]+)"', dispatch)))
-        self.assertTrue(all(n.get('onAction') == 'STF_OnAction' for n in ribbon.findall('.//r:button', ns)))
+        self.assertTrue(all(n.get('onAction') == ('STFDiagnostics.STF_DiagnosticAction' if n.get('id') == 'stfDiagnostics' else 'STFCore.STF_OnAction') for n in buttons))
 
     def test_vba_packaging_limits_and_encoding(self):
         for source in (ROOT / 'native/vba').glob('*'):
