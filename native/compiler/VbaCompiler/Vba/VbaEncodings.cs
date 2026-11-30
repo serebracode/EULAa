@@ -8,7 +8,7 @@ namespace vbamc.Vba
 {
     public static class VbaEncodings
     {
-        public const int DefaultCodePage = 1251;
+        public const int DefaultCodePage = 10007;
         public const byte NULL = 0x00;
         public static readonly byte[] NewLine = new byte[] { 0x0D, 0x0A };
 

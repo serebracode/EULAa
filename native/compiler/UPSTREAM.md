@@ -32,3 +32,7 @@ SysKind 3 even on this 64-bit Mac and omits optional PROJECTCOMPATVERSION; match
 Keep codepage 1251 to preserve the product's Russian VBA source, not the probe's
 codepage 10000. Correct the relative-LIBID size bug in ReferenceProjectRecord and
 make its version fields explicit. Source extraction is not a Word compilation test.
+
+2.0.5: emit Mac Cyrillic codepage 10007. CP1251 bytes were interpreted as Mac Cyrillic
+by Word on the user's Mac, reproducing the observed uppercase/я corruption exactly.
+Independent extraction checks the new codepage and complete source roundtrip.

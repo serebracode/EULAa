@@ -56,6 +56,7 @@ class NativePackageTests(unittest.TestCase):
                 self.assertNotIn(b'MSO.DLL', directory)
                 self.assertEqual(struct.unpack_from('<I', directory, 6)[0], fixture['syskind'])
                 self.assertEqual(struct.unpack_from('<H', directory, 10)[0], 2)
+                self.assertIn(bytes.fromhex('0300020000001727'), directory)
                 for name in (ROOT/'native/vba').glob('*'):
                     source = decompress_stream(ole.openstream('VBA/' + name.stem).read())
                     self.assertTrue(source.endswith(b'\r\n'), name.name)
@@ -100,6 +101,8 @@ class NativePackageTests(unittest.TestCase):
             self.assertIn(source.name, found)
             self.assertTrue(found[source.name].endswith(source.read_text().replace('\r\n','\n').strip()), source.name)
         self.assertIn('белорусский рубль', found['STFMoney.bas'])
+        self.assertIn('Диагностика VBA', found['STFDiagnostics.bas'])
+        self.assertIn('Теперь можно', found['STFDiagnostics.bas'])
         self.assertIn('Public WithEvents App As Word.Application', found['CSTFEvents.cls'])
 
     def test_ribbon_dispatch_has_no_missing_or_duplicate_commands(self):
@@ -123,9 +126,14 @@ class NativePackageTests(unittest.TestCase):
                 for name in re.findall(r'(?:^|,)\s*(\w+)\s*(?:\([^)]*\))?\s+As\b', declaration):
                     self.assertIsNone(re.fullmatch(reserved, name, re.I), source.name + ': ' + name)
 
+    def test_word_money_avoids_scale_identifier(self):
+        # Word Mac rejected the declaration and all bare scale uses in user compilation.
+        source = (ROOT/'native/vba/STFMoney.bas').read_text()
+        self.assertIsNone(re.search(r'\bscale\b', source, re.I))
+
     def test_vba_packaging_limits_and_encoding(self):
         for source in (ROOT / 'native/vba').glob('*'):
-            text = source.read_text(); text.encode('cp1251')
+            text = source.read_text(); text.encode('mac_cyrillic')
             self.assertLessEqual(max(map(len,text.splitlines())), 1023, source.name)
             continued = 0
             for line in text.splitlines():

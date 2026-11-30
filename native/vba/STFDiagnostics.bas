@@ -1,7 +1,7 @@
 Option Explicit
 
 Public Sub STF_Diagnose()
-    MsgBox "VBA надстройки License Builder запущен. Версия 2.0.4." & vbCrLf & _
+    MsgBox "VBA надстройки License Builder запущен. Версия 2.0.5." & vbCrLf & _
         "Теперь можно запустить самопроверку в Word.", vbInformation, "Диагностика VBA"
 End Sub
 

@@ -60,7 +60,7 @@ End Function
 
 Public Function STF_MoneyWords(ByVal raw As String, ByVal currencyCode As String) As String
     Dim whole As String, cents As String, amount As Currency, padded As String
-    Dim i As Long, n As Long, text As String, scale As String, last As Long
+    Dim i As Long, n As Long, text As String, scaleWord As String, last As Long
     amount = STF_ParseMoney(raw, whole, cents)
     currencyCode = UCase$(Trim$(currencyCode))
     If currencyCode <> "BYN" And currencyCode <> "RUB" Then STF_Fail "Поддерживаются валюты BYN и RUB."
@@ -68,14 +68,14 @@ Public Function STF_MoneyWords(ByVal raw As String, ByVal currencyCode As String
     For i = 0 To 3
         n = CLng(Mid$(padded, i * 3 + 1, 3))
         If n <> 0 Then
-            scale = ""
+            scaleWord = ""
             Select Case i
-                Case 0: scale = STF_Plural(n, "миллиард", "миллиарда", "миллиардов")
-                Case 1: scale = STF_Plural(n, "миллион", "миллиона", "миллионов")
-                Case 2: scale = STF_Plural(n, "тысяча", "тысячи", "тысяч")
+                Case 0: scaleWord = STF_Plural(n, "миллиард", "миллиарда", "миллиардов")
+                Case 1: scaleWord = STF_Plural(n, "миллион", "миллиона", "миллионов")
+                Case 2: scaleWord = STF_Plural(n, "тысяча", "тысячи", "тысяч")
             End Select
             text = text & " " & STF_Group(n, i = 2)
-            If Len(scale) > 0 Then text = text & " " & scale
+            If Len(scaleWord) > 0 Then text = text & " " & scaleWord
         End If
     Next i
     If Len(Trim$(text)) = 0 Then text = "ноль"
