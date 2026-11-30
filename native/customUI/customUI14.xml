@@ -1,5 +1,5 @@
 <customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui">
-  <ribbon><tabs><tab id="stfTab" label="License Bilder">
+  <ribbon><tabs><tab id="stfTab" label="License Builder">
     <group id="stfAssembly" label="Договор">
       <button id="stfNew" label="Карточка договора" size="large" imageMso="FileNew" onAction="STFCore.STF_OnAction"/>
       <button id="stfBuild" label="Собрать договор, счёт и акт" size="large" imageMso="FileSaveAsWordDocx" onAction="STFCore.STF_OnAction"/>

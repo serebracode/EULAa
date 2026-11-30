@@ -113,7 +113,7 @@ Public Sub STF_RunTests()
     doc.Close wdDoNotSaveChanges: Set doc = Nothing
     card.Close wdDoNotSaveChanges: Set card = Nothing
     SaveSetting "STF License Builder", "Library", "Root", originalRoot
-    MsgBox "Самопроверка пройдена. Проверены суммы, подстановка полей, коды, сохранение редакций и отказ при конфликте. Проверены также связи модулей, сборка трёх секций и нумерация. Тестовые DOCX оставлены в " & testRoot & vbCr & "Проверьте отдельно реальную сборку договора, счёта и акта, нумерацию и GitHub.", vbInformation, "License Bilder"
+    MsgBox "Самопроверка пройдена. Проверены суммы, подстановка полей, коды, сохранение редакций и отказ при конфликте. Проверены также связи модулей, сборка трёх секций и нумерация. Тестовые DOCX оставлены в " & testRoot & vbCr & "Проверьте отдельно реальную сборку договора, счёта и акта, нумерацию и GitHub.", vbInformation, "License Builder"
     Exit Sub
 Failed:
     errorText = Err.Description
@@ -123,7 +123,7 @@ Failed:
     If Not card Is Nothing Then card.Close wdDoNotSaveChanges
     If Len(testRoot) > 0 Then SaveSetting "STF License Builder", "Library", "Root", originalRoot
     On Error GoTo 0
-    MsgBox "Самопроверка не пройдена: " & errorText, vbExclamation, "License Bilder"
+    MsgBox "Самопроверка не пройдена: " & errorText, vbExclamation, "License Builder"
 End Sub
 
 Private Sub STF_TestFixture(ByVal file As String, ByVal text As String, Optional ByVal moduleID As String = "", Optional ByVal required As String = "", Optional ByVal excluded As String = "")
