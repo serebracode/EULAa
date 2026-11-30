@@ -1,5 +1,32 @@
 Option Explicit
 Private gSyncBusy As Boolean
+Private gSyncCaption As String
+Private gSyncDetail As String
+
+Private Sub STF_SetSyncState(ByVal caption As String, ByVal detail As String)
+    gSyncCaption = caption
+    gSyncDetail = detail
+    STF_RefreshSyncState
+End Sub
+
+Public Sub STF_SyncStateLabel(ByVal control As Object, ByRef returnedVal As Variant)
+    If Len(gSyncCaption) > 0 Then
+        returnedVal = gSyncCaption
+    ElseIf Len(STF_Setting("branch")) = 0 Then
+        returnedVal = "Не настроен"
+    ElseIf STF_Setting("autoSync") = "yes" Then
+        returnedVal = "Авто: ожидает"
+    Else
+        returnedVal = "Вручную"
+    End If
+End Sub
+
+Public Sub STF_ShowSyncState()
+    Dim detail As String
+    detail = gSyncDetail
+    If Len(detail) = 0 Then detail = "В этом сеансе синхронизация ещё не выполнялась. Настройте подключение через меню GitHub. Статус не проверяет наличие токена или доступность сети заранее."
+    MsgBox detail, vbInformation, "Состояние GitHub"
+End Sub
 
 Public Sub STF_SyncSettings()
     Dim owner As String, repo As String, branch As String, answer As VbMsgBoxResult
@@ -21,6 +48,7 @@ Public Sub STF_SyncSettings()
     Else
         SaveSetting "STF License Builder", "Sync", "autoSync", "no"
     End If
+    STF_SetSyncState "Настроен", "Параметры сохранены. Подключение ещё не проверено синхронизацией."
 End Sub
 
 Public Sub STF_Token()
@@ -38,6 +66,7 @@ Public Sub STF_DeleteToken()
     Dim result As String
     result = AppleScriptTask("STFSync.scpt", "deleteToken", "")
     SaveSetting "STF License Builder", "Sync", "autoSync", "no"
+    STF_SetSyncState "Токен удалён", "Автоматическая синхронизация выключена. " & result
     MsgBox result, vbInformation, "GitHub Keychain"
 #End If
 End Sub
@@ -126,6 +155,7 @@ Public Sub STF_SyncNow(Optional ByVal silent As Boolean = False)
     root = STF_Root()
     For Each openDoc In Documents
         If Left$(openDoc.FullName, Len(root)) = root And Not openDoc.Saved And Not openDoc.ReadOnly Then
+            STF_SetSyncState "Отложена", "Сохраните или закройте изменённые документы библиотеки."
             If Not silent Then STF_Fail "Сначала сохраните или закройте открытые файлы библиотеки. Несохранённые изменения не должны конфликтовать с загрузкой GitHub."
             Application.StatusBar = "STF: синхронизация отложена до сохранения открытых файлов библиотеки"
             Exit Sub
@@ -139,6 +169,7 @@ Public Sub STF_SyncNow(Optional ByVal silent As Boolean = False)
     If LCase$(branch) = "main" Or LCase$(branch) = "master" Then STF_Fail "Основная ветка запрещена."
     gSyncBusy = True
     On Error GoTo Failed
+    STF_SetSyncState "Выполняется…", "Идёт синхронизация сохранённых документов."
     STF_Manifest
 #If Mac Then
     result = AppleScriptTask("STFSync.scpt", "syncLibrary", STF_Root() & vbTab & owner & vbTab & repo & vbTab & branch)
@@ -149,11 +180,17 @@ Public Sub STF_SyncNow(Optional ByVal silent As Boolean = False)
 #End If
     gSyncBusy = False
     Application.StatusBar = result
+    If InStr(1, result, "конфликт", vbTextCompare) > 0 Then
+        STF_SetSyncState "Есть конфликт", result
+    Else
+        STF_SetSyncState "Готово " & Format$(Now, "hh:nn"), result
+    End If
     If Not silent Then MsgBox result, vbInformation, "Синхронизация STF"
     Exit Sub
 Failed:
     message = Err.Description
     gSyncBusy = False
+    STF_SetSyncState "Ошибка / offline", message
     Application.StatusBar = "STF GitHub: " & message
     If Not silent Then STF_Fail message
 End Sub
@@ -173,6 +210,7 @@ Public Sub STF_AutoSync()
     Exit Sub
 Failed:
     gSyncBusy = False
+    STF_SetSyncState "Отложена", Err.Description
     Application.StatusBar = "STF: автоматическая синхронизация отложена — " & Err.Description
     On Error Resume Next
     If STF_Setting("autoSync") = "yes" Then STF_ScheduleSync

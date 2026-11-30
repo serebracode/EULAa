@@ -116,6 +116,26 @@ class NativePackageTests(unittest.TestCase):
         self.assertEqual(set(ids), set(re.findall(r'Case "(stf[^"]+)"', dispatch)))
         self.assertTrue(all(n.get('onAction') == ('STFDiagnostics.STF_DiagnosticAction' if n.get('id') == 'stfDiagnostics' else 'STFCore.STF_OnAction') for n in buttons))
 
+    def test_ribbon_embedded_icons_and_compact_layout(self):
+        import posixpath
+        ns = {'r':'http://schemas.microsoft.com/office/2009/07/customui'}
+        ribbon = ET.parse(ROOT/'native/customUI/customUI14.xml')
+        self.assertGreaterEqual(len(ribbon.findall('.//r:menu', ns)), 5)
+        self.assertEqual([b.get('id') for b in ribbon.findall('.//r:group[@id="stfAssembly"]/r:button', ns)], ['stfNew','stfBuild','stfCheck','stfSave'])
+        with zipfile.ZipFile(ARTIFACT) as z:
+            rootrels = ET.fromstring(z.read('_rels/.rels'))
+            part = next(r.get('Target').lstrip('/') for r in rootrels if r.get('Type','').endswith('/ui/extensibility'))
+            relationships = ET.fromstring(z.read(posixpath.dirname(part)+'/_rels/'+posixpath.basename(part)+'.rels'))
+            images = {r.get('Id'):r.get('Target') for r in relationships}
+            for node in ribbon.iter():
+                if node.get('image'):
+                    target = images[node.get('image')]
+                    path = target.lstrip('/') if target.startswith('/') else posixpath.normpath(posixpath.join(posixpath.dirname(part), target))
+                    self.assertTrue(z.read(path).startswith(b'\x89PNG\r\n\x1a\n'))
+        self.assertEqual(ribbon.getroot().get('onLoad'), 'STFCore.STF_OnRibbonLoad')
+        state = ribbon.find('.//r:button[@id="stfSyncState"]', ns)
+        self.assertEqual(state.get('getLabel'), 'STFSync.STF_SyncStateLabel')
+
     def test_vba_declarations_do_not_use_reserved_type_names(self):
         # MS-VBAL 3.3.5.2: type keywords cannot be unescaped parameter names.
         reserved = r'Boolean|Byte|Currency|Date|Double|Integer|Long|LongLong|LongPtr|Single|String|Variant'
@@ -158,9 +178,8 @@ class NativePackageTests(unittest.TestCase):
         self.assertIn(' --connect-timeout 10',helper)
 
     def test_legal_documents_unchanged_from_starting_commit(self):
-        for path in (ROOT/'docs').glob('STF_*.docx'):
-            expected = json.loads((ROOT/'tests/legal-original-sha256.json').read_text())[path.name]
-            self.assertEqual(expected,hashlib.sha256(path.read_bytes()).hexdigest())
+        for name, expected in json.loads((ROOT/'tests/legal-original-sha256.json').read_text()).items():
+            self.assertEqual(expected, hashlib.sha256((ROOT/'docs'/name).read_bytes()).hexdigest())
 
 MOCK = '''
 property fixtureRoot : "__FIXTURE__"

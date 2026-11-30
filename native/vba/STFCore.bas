@@ -3,6 +3,17 @@ Option Explicit
 Public gSTFWriting As Boolean
 Public gSTFEvents As CSTFEvents
 Public gSTFScheduled As Boolean
+Public gSTFRibbon As Object
+
+Public Sub STF_OnRibbonLoad(ByVal ribbon As Object)
+    Set gSTFRibbon = ribbon
+End Sub
+
+Public Sub STF_RefreshSyncState()
+    On Error Resume Next
+    If Not gSTFRibbon Is Nothing Then gSTFRibbon.InvalidateControl "stfSyncState"
+    On Error GoTo 0
+End Sub
 
 Public Sub AutoExec()
     On Error GoTo Done
@@ -41,6 +52,7 @@ Public Sub STF_OnAction(ByVal control As Object)
         Case "stfCheck": STF_CheckActive
         Case "stfResolve": STF_ResolveConflict
         Case "stfSync": STF_SyncNow
+        Case "stfSyncState": STF_ShowSyncState
         Case "stfSyncSettings": STF_SyncSettings
         Case "stfToken": STF_Token
         Case "stfDeleteToken": STF_DeleteToken

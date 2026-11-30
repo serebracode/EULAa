@@ -1,42 +1,57 @@
-<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui">
-  <ribbon><tabs><tab id="stfTab" label="License Builder">
-    <group id="stfAssembly" label="Договор">
-      <button id="stfNew" label="Карточка договора" size="large" imageMso="FileNew" onAction="STFCore.STF_OnAction"/>
-      <button id="stfBuild" label="Собрать договор, счёт и акт" size="large" imageMso="FileSaveAsWordDocx" onAction="STFCore.STF_OnAction"/>
-      <button id="stfCheck" label="Проверить" onAction="STFCore.STF_OnAction"/>
-      <button id="stfSave" label="Сохранить в библиотеку" onAction="STFCore.STF_OnAction"/>
-    </group>
-    <group id="stfTemplates" label="Шаблоны и модули">
-      <button id="stfContract" label="Шаблон договора" onAction="STFCore.STF_OnAction"/>
-      <button id="stfInvoice" label="Шаблон счёта" onAction="STFCore.STF_OnAction"/>
-      <button id="stfAct" label="Шаблон акта" onAction="STFCore.STF_OnAction"/>
-      <button id="stfModule" label="Добавить модуль DOCX" onAction="STFCore.STF_OnAction"/>
-      <button id="stfRules" label="Связи открытого модуля" onAction="STFCore.STF_OnAction"/>
-      <button id="stfField" label="Вставить переменную" onAction="STFCore.STF_OnAction"/>
-    </group>
-    <group id="stfNumbering" label="Нумерация Word">
-      <button id="stfArticle" label="Статья" onAction="STFCore.STF_OnAction"/>
-      <button id="stfClause" label="Пункт" onAction="STFCore.STF_OnAction"/>
-      <button id="stfSubclause" label="Подпункт" onAction="STFCore.STF_OnAction"/>
-      <button id="stfNumber" label="Обновить номера" onAction="STFCore.STF_OnAction"/>
-    </group>
-    <group id="stfLocal" label="Локальная библиотека">
-      <button id="stfLibrary" label="Открыть библиотеку" onAction="STFCore.STF_OnAction"/>
-      <button id="stfRestore" label="Восстановить редакцию" onAction="STFCore.STF_OnAction"/>
-      <button id="stfBackup" label="Резервная копия ZIP" onAction="STFCore.STF_OnAction"/>
-      <button id="stfRoot" label="Папка библиотеки" onAction="STFCore.STF_OnAction"/>
-    </group>
-    <group id="stfGitHub" label="GitHub по желанию">
-      <button id="stfSyncSettings" label="Настроить синхронизацию" onAction="STFCore.STF_OnAction"/>
-      <button id="stfToken" label="Токен в Keychain" onAction="STFCore.STF_OnAction"/>
-      <button id="stfSync" label="Синхронизировать" onAction="STFCore.STF_OnAction"/>
-      <button id="stfResolve" label="Разрешить конфликт" onAction="STFCore.STF_OnAction"/>
-      <button id="stfDeleteToken" label="Удалить токен" onAction="STFCore.STF_OnAction"/>
-    </group>
-    <group id="stfSupport" label="Помощь">
-      <button id="stfDiagnostics" label="Диагностика VBA" onAction="STFDiagnostics.STF_DiagnosticAction"/>
-      <button id="stfHelp" label="Как пользоваться" onAction="STFCore.STF_OnAction"/>
-      <button id="stfTests" label="Самопроверка в Word" onAction="STFCore.STF_OnAction"/>
-    </group>
-  </tab></tabs></ribbon>
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="STFCore.STF_OnRibbonLoad">
+  <ribbon>
+    <tabs>
+      <tab id="stfTab" label="License Builder">
+        <group id="stfAssembly" label="Договор">
+          <button id="stfNew" label="Карточка" onAction="STFCore.STF_OnAction" image="card" screentip="Создать и заполнить карточку договора" showLabel="true" size="large" />
+          <button id="stfBuild" label="Собрать" onAction="STFCore.STF_OnAction" image="build" screentip="Собрать договор, счёт и акт в один DOCX" showLabel="true" size="large" />
+          <button id="stfCheck" label="Проверить" onAction="STFCore.STF_OnAction" image="check" screentip="Проверить поля и связи модулей" showLabel="true" size="large" />
+          <button id="stfSave" label="Сохранить" onAction="STFCore.STF_OnAction" image="save" screentip="Сохранить новую редакцию в локальную библиотеку" showLabel="true" size="large" />
+        </group>
+        <group id="stfContent" label="Содержание">
+          <menu id="stfTemplateMenu" label="Шаблоны" image="template" size="large" screentip="Импорт согласованных DOCX-шаблонов">
+            <button id="stfContract" label="Договор" onAction="STFCore.STF_OnAction" image="template" screentip="Импортировать согласованный шаблон: Договор" showLabel="true" />
+            <button id="stfInvoice" label="Счёт" onAction="STFCore.STF_OnAction" image="template" screentip="Импортировать согласованный шаблон: Счёт" showLabel="true" />
+            <button id="stfAct" label="Акт" onAction="STFCore.STF_OnAction" image="template" screentip="Импортировать согласованный шаблон: Акт" showLabel="true" />
+          </menu>
+          <menu id="stfModuleMenu" label="Модули" image="modules" size="large">
+            <button id="stfModule" label="Добавить DOCX" onAction="STFCore.STF_OnAction" image="modules" screentip="Импортировать модуль договора" showLabel="true" />
+            <button id="stfRules" label="Связи модуля" onAction="STFCore.STF_OnAction" image="settings" screentip="Настроить зависимости и исключения открытого модуля" showLabel="true" />
+            <button id="stfField" label="Вставить поле" onAction="STFCore.STF_OnAction" image="field" screentip="Вставить переменную в шаблон" showLabel="true" />
+          </menu>
+        </group>
+        <group id="stfNumbering" label="Нумерация">
+          <button id="stfArticle" label="Статья" onAction="STFCore.STF_OnAction" image="number" screentip="Назначить уровень 1: статья" showLabel="true" />
+          <button id="stfClause" label="Пункт" onAction="STFCore.STF_OnAction" image="number" screentip="Назначить уровень 2: пункт" showLabel="true" />
+          <button id="stfSubclause" label="Подпункт" onAction="STFCore.STF_OnAction" image="number" screentip="Назначить уровень 3: подпункт" showLabel="true" />
+          <button id="stfNumber" label="Обновить" onAction="STFCore.STF_OnAction" image="refresh" screentip="Обновить номера статей, пунктов и подпунктов" showLabel="true" size="large" />
+        </group>
+        <group id="stfLocal" label="Библиотека">
+          <button id="stfLibrary" label="Открыть" onAction="STFCore.STF_OnAction" image="folder" screentip="Открыть список документов, шаблонов и модулей" showLabel="true" size="large" />
+          <menu id="stfLibraryMenu" label="Управление" image="settings">
+            <button id="stfRestore" label="Восстановить редакцию" onAction="STFCore.STF_OnAction" image="refresh" screentip="Восстановить редакцию" showLabel="true" />
+            <button id="stfBackup" label="Резервная копия ZIP" onAction="STFCore.STF_OnAction" image="save" screentip="Резервная копия ZIP" showLabel="true" />
+            <button id="stfRoot" label="Папка библиотеки" onAction="STFCore.STF_OnAction" image="folder" screentip="Папка библиотеки" showLabel="true" />
+          </menu>
+        </group>
+        <group id="stfGitHub" label="GitHub">
+          <button id="stfSync" label="Синхронизация" onAction="STFCore.STF_OnAction" image="sync" screentip="Синхронизировать сохранённые DOCX с приватным архивом" showLabel="true" size="large" />
+          <button id="stfSyncState" getLabel="STFSync.STF_SyncStateLabel" onAction="STFCore.STF_OnAction" image="info" screentip="Состояние последней попытки. Нажмите для подробностей." />
+          <menu id="stfSyncMenu" label="Настройки" image="settings">
+            <button id="stfSyncSettings" label="Подключение и автообновление" onAction="STFCore.STF_OnAction" image="settings" screentip="Подключение и автообновление" showLabel="true" />
+            <button id="stfToken" label="Токен в Keychain" onAction="STFCore.STF_OnAction" image="key" screentip="Токен в Keychain" showLabel="true" />
+            <button id="stfResolve" label="Разрешить конфликт" onAction="STFCore.STF_OnAction" image="modules" screentip="Разрешить конфликт" showLabel="true" />
+            <button id="stfDeleteToken" label="Удалить токен" onAction="STFCore.STF_OnAction" image="key" screentip="Удалить токен" showLabel="true" />
+          </menu>
+        </group>
+        <group id="stfSupport" label="Справка">
+          <menu id="stfHelpMenu" label="Помощь" image="help" size="large">
+            <button id="stfHelp" label="Как пользоваться" onAction="STFCore.STF_OnAction" image="help" screentip="Как пользоваться" showLabel="true" />
+            <button id="stfDiagnostics" label="Диагностика VBA" onAction="STFDiagnostics.STF_DiagnosticAction" image="help" screentip="Диагностика VBA" showLabel="true" />
+            <button id="stfTests" label="Самопроверка в Word" onAction="STFCore.STF_OnAction" image="help" screentip="Самопроверка в Word" showLabel="true" />
+          </menu>
+        </group>
+      </tab>
+    </tabs>
+  </ribbon>
 </customUI>
