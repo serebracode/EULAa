@@ -20,8 +20,8 @@ public class Program
     [Option("-c|--class")]
     public IEnumerable<string> Classes { get; } = [];
 
-    // [Option("-d|--document")]
-    // public string? Document { get; }
+    [Option("-d|--document")]
+    public string? Document { get; }
 
     [Option("-n|--name", Description = "Project name")]
     public string ProjectName { get; } = "VBAProject";
@@ -55,17 +55,12 @@ public class Program
         compiler.CompanyName = this.CompanyName;
         compiler.UserProfilePath = this.UserProfilePath;
 
-        // // add document module
-        // if (this.Document != null)
-        // {
-        //     var path = this.Document;
-        //     if (!Path.IsPathRooted(path))
-        //     {
-        //         path = Path.Combine(wd, path);
-        //     }
-
-        //     compiler.AddThisDocument(path);
-        // }
+        // Word host module must be emitted as Document, never as a normal class.
+        if (this.Document != null)
+        {
+            var path = Path.IsPathRooted(this.Document) ? this.Document : Path.Combine(wd, this.Document);
+            compiler.AddThisDocument(path);
+        }
 
         // add modules
         foreach (var module in this.Modules)

@@ -30,6 +30,28 @@ class NativePackageTests(unittest.TestCase):
                 if name.endswith('.rels'):
                     self.assertFalse(any(r.get('TargetMode') == 'External' for r in ET.fromstring(z.read(name))))
 
+    def test_word_host_module_and_mac_references(self):
+        import io
+        import olefile
+        from oletools.olevba import decompress_stream
+        with zipfile.ZipFile(ARTIFACT) as z:
+            with olefile.OleFileIO(io.BytesIO(z.read('word/vbaProject.bin'))) as ole:
+                project = ole.openstream('PROJECT').read().decode('cp1251')
+                self.assertIn('Document=ThisDocument/&H00000000\r\n', project)
+                self.assertNotIn('Class=ThisDocument', project)
+                host = decompress_stream(ole.openstream('VBA/ThisDocument').read()).decode('cp1251')
+                self.assertIn('Attribute VB_PredeclaredId = True', host)
+                self.assertIn('Attribute VB_Exposed = True', host)
+                directory = decompress_stream(ole.openstream('VBA/dir').read())
+                self.assertIn(b'{2DF8D04C-5BFA-101B-BDE5-00AA0044DE52}#2.8#0#', directory)
+                self.assertIn(b'/Applications/Microsoft Word.app/', directory)
+                self.assertNotIn(b'MSO.DLL', directory)
+                self.assertNotIn(b'C:\\Windows', directory)
+                for name in (ROOT/'native/vba').glob('*'):
+                    source = decompress_stream(ole.openstream('VBA/' + name.stem).read())
+                    self.assertTrue(source.endswith(b'\r\n'), name.name)
+                    self.assertNotIn(b'\n', source.replace(b'\r\n', b''), name.name)
+
     def test_word_supplemental_macro_catalog(self):
         with zipfile.ZipFile(ARTIFACT) as z:
             rels = ET.fromstring(z.read('word/_rels/vbaProject.bin.rels'))

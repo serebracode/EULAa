@@ -9,3 +9,10 @@ VBA. Microsoft Word compiles VBA when loading the template.
 The .NET compiler is a development dependency only and is not installed with the add-in.
 
 Unused upstream Icons8 images are excluded; code whitespace is normalized.
+
+Word/Mac compatibility follow-up: enable the CLI document-module option and include
+ThisDocument as a host module; emit CRLF source; replace Windows Office/stdole/Word
+library locations with the macOS Word bundle paths. Office library version 2.8 and
+Word version 8.7 match the native type libraries inspected on the development Mac.
+These changes have structural regression coverage, but successful loading/compilation
+in Word is not established by source extraction or Open XML validation.

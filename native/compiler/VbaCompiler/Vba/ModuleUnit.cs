@@ -75,7 +75,9 @@ namespace vbamc.Vba
 
             var header = string.Format(template, this.Name);
 
-            return header + this.Content;
+            // Emit conventional VBA line endings in both headers and source.
+            var content = this.Content.Replace("\r\n", "\n").Replace("\r", "\n").TrimEnd('\n').Replace("\n", "\r\n");
+            return header + content + "\r\n";
         }
     }
 }
