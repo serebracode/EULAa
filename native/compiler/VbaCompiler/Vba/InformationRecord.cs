@@ -69,10 +69,7 @@ namespace vbamc.Vba
             writer.Write(4);
             writer.Write((int)this.SysKind);
 
-            // PROJECTCOMPATVERSION record
-            writer.Write(CompatVersionId);
-            writer.Write(4);
-            writer.Write(this.CompatVersion);
+            // Omit optional PROJECTCOMPATVERSION, as native Word for Mac does.
 
             // PROJECTLCID record
             writer.Write(LcidId);

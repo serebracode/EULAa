@@ -14,13 +14,17 @@ namespace vbamc.Vba
 
         public string LibidRelative { get; set; } = "";
 
+        public uint MajorVersion { get; set; }
+
+        public ushort MinorVersion { get; set; }
+
         protected override void WriteInternalTo(BinaryWriter writer)
         {
             // REFERENCEPROJECT record
             var libidAbsoluteBytes = VbaEncodings.Default.GetBytes(this.LibidAbsolute);
             var sizeOfLibidAbsolute = libidAbsoluteBytes.Length;
             var libidRelativeBytes = VbaEncodings.Default.GetBytes(this.LibidRelative);
-            var sizeOfLibidRelative = libidAbsoluteBytes.Length;
+            var sizeOfLibidRelative = libidRelativeBytes.Length;
 
             Guard.EnsureNoNullCharacters(libidAbsoluteBytes, nameof(LibidAbsolute), "LibidAbsolute cannot contain null characters.");
             Guard.EnsureNoNullCharacters(libidRelativeBytes, nameof(LibidRelative), "LibidRelative cannot contain null characters.");
@@ -33,8 +37,8 @@ namespace vbamc.Vba
             writer.Write(libidAbsoluteBytes);
             writer.Write(sizeOfLibidRelative);
             writer.Write(libidRelativeBytes);
-            writer.Write((uint)1706735520);
-            writer.Write((ushort)0x07);
+            writer.Write(this.MajorVersion);
+            writer.Write(this.MinorVersion);
         }
     }
 }

@@ -20,3 +20,15 @@ in Word is not established by source extraction or Open XML validation.
 Registered native library identifiers use LibidReferenceKind H (Macintosh), not G
 (Windows); see MS-OVBA 2.1.1.8. Changing the pathname without changing this discriminator
 left an invalid platform description in 2.0.2. Regression checks reject G references.
+
+2.0.4 supersedes the library assumptions above using a Word-created native Mac probe:
+only Normal (REFERENCEPROJECT, *\DNormal) and Office (registered *\H, version 2.0,
+relative mso.tlb) are emitted. Word and VBA are host-provided. Unused MSForms control
+references from the probe are not copied. Normal's observed version fields are
+0x6D321524 / 4; compatibility with other Normal/Word builds remains unverified.
+The sanitized native records are checked byte-for-byte in tests/fixtures; no user
+VBA source, document text or user-specific paths are stored. The native probe uses
+SysKind 3 even on this 64-bit Mac and omits optional PROJECTCOMPATVERSION; match that.
+Keep codepage 1251 to preserve the product's Russian VBA source, not the probe's
+codepage 10000. Correct the relative-LIBID size bug in ReferenceProjectRecord and
+make its version fields explicit. Source extraction is not a Word compilation test.

@@ -43,12 +43,19 @@ class NativePackageTests(unittest.TestCase):
                 self.assertIn('Attribute VB_PredeclaredId = True', host)
                 self.assertIn('Attribute VB_Exposed = True', host)
                 directory = decompress_stream(ole.openstream('VBA/dir').read())
-                self.assertIn(b'{2DF8D04C-5BFA-101B-BDE5-00AA0044DE52}#2.8#0#', directory)
-                self.assertIn(b'/Applications/Microsoft Word.app/', directory)
-                self.assertEqual(directory.count(b'*\\H{'), 3)
+                import struct
+                fixture = json.loads((ROOT/'tests/fixtures/word-mac-native-references.json').read_text())
+                normal = bytes.fromhex(fixture['normal_record_hex'])
+                office = bytes.fromhex(fixture['office_record_hex'])
+                expected = normal + office
+                start = directory.index(normal[:12])
+                self.assertEqual(directory[start:start+len(expected)], expected)
+                self.assertEqual(directory.count(b'*\\H{'), 1)
                 self.assertNotIn(b'*\\G{', directory)
+                self.assertNotIn(b'/Applications/', directory)
                 self.assertNotIn(b'MSO.DLL', directory)
-                self.assertNotIn(b'C:\\Windows', directory)
+                self.assertEqual(struct.unpack_from('<I', directory, 6)[0], fixture['syskind'])
+                self.assertEqual(struct.unpack_from('<H', directory, 10)[0], 2)
                 for name in (ROOT/'native/vba').glob('*'):
                     source = decompress_stream(ole.openstream('VBA/' + name.stem).read())
                     self.assertTrue(source.endswith(b'\r\n'), name.name)

@@ -13,7 +13,8 @@ namespace vbamc.Vba
         public byte[] GetData(ProjectRecord project)
         {
             var information = new InformationRecord();
-            information.SysKind = SysKind.Mac;
+            // Current 64-bit Word for Mac writes value 3, verified against a native probe.
+            information.SysKind = SysKind.Win64;
             information.ProjectName = project.Name;
             information.ProjectVersion = Constants.VersionOffice365;
 
