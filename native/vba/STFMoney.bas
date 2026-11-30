@@ -58,12 +58,12 @@ Private Function STF_Group(ByVal value As Long, ByVal female As Boolean) As Stri
     STF_Group = Trim$(Replace(text, "  ", " "))
 End Function
 
-Public Function STF_MoneyWords(ByVal raw As String, ByVal currency As String) As String
+Public Function STF_MoneyWords(ByVal raw As String, ByVal currencyCode As String) As String
     Dim whole As String, cents As String, amount As Currency, padded As String
     Dim i As Long, n As Long, text As String, scale As String, last As Long
     amount = STF_ParseMoney(raw, whole, cents)
-    currency = UCase$(Trim$(currency))
-    If currency <> "BYN" And currency <> "RUB" Then STF_Fail "Поддерживаются валюты BYN и RUB."
+    currencyCode = UCase$(Trim$(currencyCode))
+    If currencyCode <> "BYN" And currencyCode <> "RUB" Then STF_Fail "Поддерживаются валюты BYN и RUB."
     padded = Right$(String$(12, "0") & whole, 12)
     For i = 0 To 3
         n = CLng(Mid$(padded, i * 3 + 1, 3))
@@ -80,7 +80,7 @@ Public Function STF_MoneyWords(ByVal raw As String, ByVal currency As String) As
     Next i
     If Len(Trim$(text)) = 0 Then text = "ноль"
     last = CLng(Right$(padded, 3))
-    If currency = "BYN" Then
+    If currencyCode = "BYN" Then
         text = Trim$(text) & " " & STF_Plural(last, "белорусский рубль", "белорусских рубля", "белорусских рублей")
     Else
         text = Trim$(text) & " " & STF_Plural(last, "российский рубль", "российских рубля", "российских рублей")

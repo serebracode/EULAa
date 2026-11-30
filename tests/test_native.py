@@ -104,6 +104,16 @@ class NativePackageTests(unittest.TestCase):
         self.assertEqual(set(ids), set(re.findall(r'Case "(stf[^"]+)"', dispatch)))
         self.assertTrue(all(n.get('onAction') == ('STFDiagnostics.STF_DiagnosticAction' if n.get('id') == 'stfDiagnostics' else 'STFCore.STF_OnAction') for n in buttons))
 
+    def test_vba_declarations_do_not_use_reserved_type_names(self):
+        # MS-VBAL 3.3.5.2: type keywords cannot be unescaped parameter names.
+        reserved = r'Boolean|Byte|Currency|Date|Double|Integer|Long|LongLong|LongPtr|Single|String|Variant'
+        for source in (ROOT / 'native/vba').glob('*'):
+            code = re.sub(r'"(?:""|[^"])*"', '""', source.read_text())
+            self.assertIsNone(re.search(r'\b(?:ByVal|ByRef)\s+(' + reserved + r')\s+As\b', code, re.I), source.name)
+            for declaration in re.findall(r'(?im)^\s*(?:Dim|Static|Public|Private)\s+([^\n]+)', code):
+                for name in re.findall(r'(?:^|,)\s*(\w+)\s*(?:\([^)]*\))?\s+As\b', declaration):
+                    self.assertIsNone(re.fullmatch(reserved, name, re.I), source.name + ': ' + name)
+
     def test_vba_packaging_limits_and_encoding(self):
         for source in (ROOT / 'native/vba').glob('*'):
             text = source.read_text(); text.encode('cp1251')
