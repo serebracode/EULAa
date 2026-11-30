@@ -2,6 +2,8 @@ import { app, BrowserWindow, Menu, dialog, ipcMain } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import Store from 'electron-store';
+import { startWordHost } from './word-host';
+let wordHost: Awaited<ReturnType<typeof startWordHost>> | undefined;
 
 type AppSettings = { workspacePath?: string };
 type DocMeta = { id: string; name: string; updatedAt: number };
@@ -9,6 +11,7 @@ type DocMeta = { id: string; name: string; updatedAt: number };
 const settingsStore: any = new Store<AppSettings>({ name: 'settings' });
 
 const isDev = !app.isPackaged;
+const validId = (id: unknown): string => { if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(id)) throw new Error('Недопустимый ID документа'); return id; };
 
 const createWindow = (): BrowserWindow => {
   const window = new BrowserWindow({
@@ -24,6 +27,9 @@ const createWindow = (): BrowserWindow => {
       nodeIntegration: false
     }
   });
+
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.on('will-navigate', event => event.preventDefault());
 
   if (isDev && process.env.VITE_DEV_SERVER_URL) {
     void window.loadURL(process.env.VITE_DEV_SERVER_URL);
@@ -50,6 +56,11 @@ const buildMenu = (win: BrowserWindow): void => {
         { label: 'Настройки...',     accelerator: 'CmdOrCtrl+,',       click: () => send('menu:settings') },
       ],
     },
+    { label: 'Word', submenu: [
+      { label: 'Установить надстройку Word…', click: () => { void wordHost?.install().catch(e => dialog.showErrorBox('Word', String(e))); } },
+      { label: 'Открыть библиотеку Word', click: () => { void wordHost?.open(); } },
+      { label: 'Удалить надстройку Word…', click: () => { void wordHost?.uninstall().catch(e => dialog.showErrorBox('Word', String(e))); } },
+    ] },
     { role: 'editMenu' },
     { role: 'viewMenu' },
     { role: 'windowMenu' },
@@ -81,10 +92,15 @@ const writeIndex = async (index: DocMeta[]): Promise<void> =>
 
 // ── App lifecycle ─────────────────────────────────────────────────────────────
 
-app.whenReady().then(() => {
+if (!app.requestSingleInstanceLock()) app.quit();
+
+app.whenReady().then(async () => {
+  if (process.platform === 'darwin') {
+    try { wordHost = await startWordHost(); } catch (e) { dialog.showErrorBox('Не удалось запустить службу Word', String(e)); }
+  }
   ipcMain.handle('doc:save', async (_e, doc: Record<string, unknown>) => {
     const dir = await getProjectsDir();
-    await fs.writeFile(path.join(dir, `${doc.id}.json`), JSON.stringify(doc, null, 2), 'utf-8');
+    await fs.writeFile(path.join(dir, `${validId(doc.id)}.json`), JSON.stringify(doc, null, 2), 'utf-8');
     const index = await readIndex();
     const entry: DocMeta = { id: doc.id as string, name: doc.name as string, updatedAt: doc.updatedAt as number };
     const i = index.findIndex(d => d.id === entry.id);
@@ -94,7 +110,7 @@ app.whenReady().then(() => {
 
   ipcMain.handle('doc:load', async (_e, id: string) => {
     const dir = await getProjectsDir();
-    try { return JSON.parse(await fs.readFile(path.join(dir, `${id}.json`), 'utf-8')); }
+    try { return JSON.parse(await fs.readFile(path.join(dir, `${validId(id)}.json`), 'utf-8')); }
     catch { return null; }
   });
 
@@ -102,7 +118,7 @@ app.whenReady().then(() => {
 
   ipcMain.handle('doc:delete', async (_e, id: string) => {
     const dir = await getProjectsDir();
-    try { await fs.unlink(path.join(dir, `${id}.json`)); } catch {}
+    try { await fs.unlink(path.join(dir, `${validId(id)}.json`)); } catch {}
     const index = await readIndex();
     await writeIndex(index.filter(d => d.id !== id));
   });

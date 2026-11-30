@@ -9,6 +9,7 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     rollupOptions: {
+      input: { main: 'index.html', word: 'word.html' },
       output: {
         manualChunks: {
           tiptap: [

@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "outDir": ".test-build",
+    "rootDir": ".",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "types": [
+      "node",
+      "office-js"
+    ]
+  },
+  "include": [
+    "src/word/model.ts",
+    "src/word/docx.ts",
+    "src/data.test-blocks.ts",
+    "electron/word-library.ts",
+    "electron/word-sync.ts",
+    "src/word/office.ts"
+  ]
+}

@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('licenseBuilder', {
 
   // ── Native menu events ───────────────────────────────────────────────────
   onMenu: (channel: string, fn: () => void) => {
+    if (!['menu:new','menu:open','menu:save','menu:save-as','menu:settings'].includes(channel)) throw new Error('Недопустимое событие');
     ipcRenderer.on(channel, fn);
     return () => ipcRenderer.removeListener(channel, fn);
   },
