@@ -240,7 +240,7 @@ Public Sub STF_Build(Optional ByVal silent As Boolean = False)
     Next key
     STF_Unfilled output
     output.Activate
-    If Not silent Then MsgBox "Договор, счёт и акт собраны в одном DOCX. Проверьте текст и оформление в Word, затем сохраните в библиотеку.", vbInformation, "STF License Builder"
+    If Not silent Then MsgBox "Договор, счёт и акт собраны в одном DOCX. Проверьте текст и оформление в Word, затем сохраните в библиотеку.", vbInformation, "License Bilder"
     Exit Sub
 Failed:
     errorText = Err.Description

@@ -49,7 +49,7 @@ Public Sub STF_OnAction(ByVal control As Object)
     End Select
     Exit Sub
 Failed:
-    MsgBox Err.Description, vbExclamation, "STF License Builder"
+    MsgBox Err.Description, vbExclamation, "License Bilder"
 End Sub
 
 Public Function STF_Get(ByVal doc As Document, ByVal key As String, Optional ByVal fallback As String = "") As String
@@ -74,7 +74,7 @@ Public Sub STF_Set(ByVal doc As Document, ByVal key As String, ByVal value As St
 End Sub
 
 Public Sub STF_Fail(ByVal message As String)
-    Err.Raise vbObjectError + 701, "STF License Builder", message
+    Err.Raise vbObjectError + 701, "License Bilder", message
 End Sub
 
 Public Function STF_Cell(ByVal item As Cell) As String
@@ -122,7 +122,7 @@ Public Sub STF_Help()
         "3. Создайте карточку, заполните реквизиты и отметьте модули словом ДА." & vbCr & _
         "4. Нажмите Собрать. Результат: договор, счёт и акт в одном DOCX." & vbCr & _
         "5. Редактируйте в Word, сохраняйте в библиотеку. Архивные редакции не удаляются." & vbCr & _
-        "GitHub выключен по умолчанию. Проверка связей модулей не заменяет юридическую проверку.", vbInformation, "STF License Builder"
+        "GitHub выключен по умолчанию. Проверка связей модулей не заменяет юридическую проверку.", vbInformation, "License Bilder"
 End Sub
 
 Public Function STF_ValidBranch(ByVal value As String) As Boolean

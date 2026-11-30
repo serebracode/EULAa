@@ -51,7 +51,7 @@ Public Sub STF_ChooseRoot()
     picker.Title = "Папка локальной библиотеки STF"
     If picker.Show <> -1 Then Exit Sub
     SaveSetting "STF License Builder", "Library", "Root", picker.SelectedItems(1)
-    MsgBox "Папка выбрана. Существующие документы автоматически не перемещаются.", vbInformation, "STF License Builder"
+    MsgBox "Папка выбрана. Существующие документы автоматически не перемещаются.", vbInformation, "License Bilder"
 End Sub
 
 Public Function STF_PickDocx(ByVal title As String, Optional ByVal initial As String = "") As String
