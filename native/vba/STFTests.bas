@@ -1,0 +1,140 @@
+Option Explicit
+
+Private Sub STF_Assert(ByVal condition As Boolean, ByVal message As String)
+    If Not condition Then STF_Fail "Самопроверка: " & message
+End Sub
+
+Private Sub STF_ExpectMoneyError(ByVal value As String)
+    Dim result As String, number As Long
+    On Error Resume Next
+    result = STF_MoneyWords(value, "BYN")
+    number = Err.Number
+    On Error GoTo 0
+    STF_Assert number <> 0, "ошибочная сумма принята: " & value
+End Sub
+
+Public Sub STF_RunTests()
+    Dim doc As Document, originalRoot As String, root As String, testRoot As String
+    Dim whole As String, cents As String, amount As Currency, item As Variant, head As String, oldHead As String
+    Dim errorNumber As Long, errorText As String, card As Document, selected As Collection, i As Long
+    On Error GoTo Failed
+    STF_Assert STF_MoneyWords("21001,21", "BYN") = "двадцать одна тысяча один белорусский рубль 21 копейка", "BYN, тысячи и копейки"
+    STF_Assert STF_MoneyWords("0.05", "RUB") = "ноль российских рублей 05 копеек", "ноль и копейки"
+    STF_Assert STF_MoneyWords("12.12", "RUB") = "двенадцать российских рублей 12 копеек", "словоформы 12"
+    STF_Assert STF_MoneyWords("2", "BYN") = "два белорусских рубля 00 копеек", "словоформы 2"
+    STF_Assert InStr(STF_MoneyWords("999999999999,99", "RUB"), "миллиардов") > 0, "верхняя граница"
+    amount = STF_ParseMoney("1.01", whole, cents)
+    STF_Assert amount = 1.01@ And whole = "1" And cents = "01", "точность копеек"
+    For Each item In Array("-1", "1.234", "NaN", "1e3", "1000000000000", "01", ".5", "1 000")
+        STF_ExpectMoneyError CStr(item)
+    Next item
+    STF_Assert STF_Contains("web, desktop", "desktop"), "список зависимостей"
+    STF_Assert Not STF_Contains("webapp", "web"), "точное сопоставление кодов"
+    STF_Assert Not STF_ValidID("../escape"), "защита пути"
+    STF_Assert STF_ValidID("web-v2_01"), "корректный код"
+    originalRoot = GetSetting("STF License Builder", "Library", "Root", "")
+    root = STF_Root()
+    STF_Mkdir STF_Path(root, "tests")
+    testRoot = STF_Path(STF_Path(root, "tests"), STF_NewID())
+    STF_Mkdir testRoot
+    SaveSetting "STF License Builder", "Library", "Root", testRoot
+    root = STF_Root()
+    Set doc = Documents.Add
+    doc.Content.Text = "TEST {{NUMBER}}" & vbCr & "TEST {{AMOUNT_WORDS}}"
+    STF_ReplaceField doc, "NUMBER", "A^&B"
+    STF_Assert InStr(doc.Content.Text, "A^&B") > 0, "буквальная подстановка без интерпретации ^&"
+    STF_ReplaceField doc, "AMOUNT_WORDS", STF_MoneyWords("1.01", "BYN")
+    STF_Unfilled doc
+    STF_SaveLibrary doc
+    oldHead = STF_Head(STF_Get(doc, "id"))
+    doc.Range(doc.Content.End - 1, doc.Content.End - 1).InsertAfter vbCr & "TEST SECOND REVISION"
+    STF_SaveLibrary doc
+    head = STF_Head(STF_Get(doc, "id"))
+    STF_Assert head <> oldHead, "новая редакция"
+    STF_Assert STF_Exists(STF_Path(STF_Path(STF_Path(root, "documents"), STF_Get(doc, "id")), oldHead & ".docx")), "предыдущий DOCX сохранён"
+    STF_Set doc, "revision", oldHead
+    On Error Resume Next
+    STF_SaveLibrary doc
+    errorNumber = Err.Number
+    On Error GoTo Failed
+    STF_Assert errorNumber <> 0, "устаревшая редакция должна блокироваться"
+    doc.Close wdDoNotSaveChanges
+    Set doc = Nothing
+    STF_TestFixture STF_Path(STF_Path(root, "templates"), "contract.docx"), "TEST CONTRACT {{NUMBER}}" & vbCr & "{{MODULES}}"
+    STF_TestFixture STF_Path(STF_Path(root, "templates"), "invoice.docx"), "TEST INVOICE {{AMOUNT}} {{CURRENCY}}"
+    STF_TestFixture STF_Path(STF_Path(root, "templates"), "act.docx"), "TEST ACT {{LICENSEE}}"
+    STF_TestFixture STF_Path(STF_Path(root, "modules"), "m1.docx"), "TEST MODULE {{LICENSOR}}", "m1", "missing", ""
+    Set selected = New Collection: selected.Add "m1"
+    errorNumber = 0
+    On Error Resume Next
+    STF_ValidateModules selected
+    errorNumber = Err.Number
+    On Error GoTo Failed
+    STF_Assert errorNumber <> 0, "нехватающая зависимость должна блокироваться"
+    Set doc = Documents.Open(FileName:=STF_Path(STF_Path(root, "modules"), "m1.docx"), AddToRecentFiles:=False)
+    STF_Set doc, "module.requires", ""
+    doc.Save: doc.Close wdDoNotSaveChanges: Set doc = Nothing
+    STF_TestFixture STF_Path(STF_Path(root, "modules"), "m2.docx"), "TEST MODULE TWO", "m2", "", "m1"
+    selected.Add "m2"
+    errorNumber = 0
+    On Error Resume Next
+    STF_ValidateModules selected
+    errorNumber = Err.Number
+    On Error GoTo Failed
+    STF_Assert errorNumber <> 0, "несовместимые модули должны блокироваться"
+    STF_NewCard
+    Set card = ActiveDocument
+    card.Tables(1).Cell(2, 2).Range.Text = "TEST-01"
+    card.Tables(1).Cell(3, 2).Range.Text = "2026-11-30"
+    card.Tables(1).Cell(4, 2).Range.Text = "BYN"
+    card.Tables(1).Cell(5, 2).Range.Text = "1.01"
+    card.Tables(1).Cell(6, 2).Range.Text = "TEST A"
+    card.Tables(1).Cell(7, 2).Range.Text = "TEST B"
+    card.Tables(1).Cell(8, 2).Range.Text = "TEST BANK A"
+    card.Tables(1).Cell(9, 2).Range.Text = "TEST BANK B"
+    For i = 2 To card.Tables(2).Rows.Count
+        If STF_Cell(card.Tables(2).Cell(i, 1)) = "m1" Then card.Tables(2).Cell(i, 3).Range.Text = "ДА"
+    Next i
+    STF_Build True
+    Set doc = ActiveDocument
+    STF_Assert doc.Sections.Count = 3, "договор, счёт и акт должны образовать три секции"
+    STF_Assert InStr(doc.Content.Text, "TEST CONTRACT TEST-01") > 0, "номер договора"
+    STF_Assert InStr(doc.Content.Text, "TEST MODULE TEST A") > 0, "вставка модуля и лицензиара"
+    STF_Assert InStr(doc.Content.Text, "TEST INVOICE 1,01 BYN") > 0, "счёт и валюта"
+    STF_Assert InStr(doc.Content.Text, "TEST ACT TEST B") > 0, "акт"
+    STF_Unfilled doc
+    doc.Paragraphs(1).Range.Style = "STF Level 1"
+    doc.Paragraphs(2).Range.Style = "STF Level 2"
+    STF_NumberDocument doc
+    STF_Assert doc.Paragraphs(1).Range.ListFormat.ListString = "1.", "номер статьи"
+    STF_Assert doc.Paragraphs(2).Range.ListFormat.ListString = "1.1.", "номер пункта"
+    doc.Close wdDoNotSaveChanges: Set doc = Nothing
+    card.Close wdDoNotSaveChanges: Set card = Nothing
+    SaveSetting "STF License Builder", "Library", "Root", originalRoot
+    MsgBox "Самопроверка пройдена. Проверены суммы, подстановка полей, коды, сохранение редакций и отказ при конфликте. Проверены также связи модулей, сборка трёх секций и нумерация. Тестовые DOCX оставлены в " & testRoot & vbCr & "Проверьте отдельно реальную сборку договора, счёта и акта, нумерацию и GitHub.", vbInformation, "STF License Builder"
+    Exit Sub
+Failed:
+    errorText = Err.Description
+    gSTFWriting = False
+    On Error Resume Next
+    If Not doc Is Nothing Then doc.Close wdDoNotSaveChanges
+    If Not card Is Nothing Then card.Close wdDoNotSaveChanges
+    If Len(testRoot) > 0 Then SaveSetting "STF License Builder", "Library", "Root", originalRoot
+    On Error GoTo 0
+    MsgBox "Самопроверка не пройдена: " & errorText, vbExclamation, "STF License Builder"
+End Sub
+
+Private Sub STF_TestFixture(ByVal file As String, ByVal text As String, Optional ByVal moduleID As String = "", Optional ByVal required As String = "", Optional ByVal excluded As String = "")
+    Dim fixture As Document
+    Set fixture = Documents.Add
+    fixture.Content.Text = text
+    STF_Set fixture, "managed", "no"
+    If Len(moduleID) > 0 Then
+        STF_Set fixture, "module.id", moduleID
+        STF_Set fixture, "module.title", moduleID
+        STF_Set fixture, "module.requires", required
+        STF_Set fixture, "module.excludes", excluded
+    End If
+    fixture.SaveAs2 FileName:=file, FileFormat:=wdFormatXMLDocument, AddToRecentFiles:=False
+    fixture.Close wdDoNotSaveChanges
+End Sub

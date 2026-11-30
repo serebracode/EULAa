@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="TaskPaneApp">
-  <Id>f0c0cf75-5748-49ab-a834-b67cc99e7775</Id><Version>1.0.0.0</Version><ProviderName>SerebroCode</ProviderName><DefaultLocale>ru-RU</DefaultLocale>
-  <DisplayName DefaultValue="STF License Builder"/><Description DefaultValue="Локальная библиотека и сборка лицензионных документов STF"/>
-  <IconUrl DefaultValue="https://localhost:43129/office/icon.png"/><SupportUrl DefaultValue="https://github.com/serebracode/licensebuilder"/>
-  <AppDomains><AppDomain>https://localhost:43129</AppDomain></AppDomains><Hosts><Host Name="Document"/></Hosts>
-  <Requirements><Sets DefaultMinVersion="1.3"><Set Name="WordApi"/></Sets></Requirements>
-  <DefaultSettings><SourceLocation DefaultValue="https://localhost:43129/word.html"/></DefaultSettings><Permissions>ReadWriteDocument</Permissions>
-</OfficeApp>

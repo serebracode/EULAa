@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+# One-time installation only. No server, launch agent, service or running companion app.
+stf_user=$(/usr/bin/stat -f '%Su' /dev/console)
+case "$stf_user" in root|loginwindow|"") echo 'Install while signed in to the target macOS account.' >&2; exit 1;; esac
+stf_home=$(/usr/bin/dscl . -read "/Users/$stf_user" NFSHomeDirectory | /usr/bin/sed 's/^NFSHomeDirectory: //')
+case "$stf_home" in /Users/*) ;; *) echo 'Cannot determine the signed-in user home.' >&2; exit 1;; esac
+stf_group=$(/usr/bin/id -gn "$stf_user")
+stf_payload='/Library/Application Support/STFLicenseBuilder'
+stf_content="$stf_home/Library/Group Containers/UBF8T346G9.Office/User Content"
+if [ -d "$stf_content.localized" ]; then stf_content="$stf_content.localized"; fi
+stf_startup_base="$stf_content/Startup"
+if [ -d "$stf_startup_base.localized" ]; then stf_startup_base="$stf_startup_base.localized"; fi
+stf_startup="$stf_startup_base/Word"
+stf_scripts="$stf_home/Library/Application Scripts/com.microsoft.Word"
+stf_backup="$stf_home/Library/Application Support/STFLicenseBuilder/installation-backups"
+/bin/mkdir -p "$stf_startup" "$stf_scripts" "$stf_backup"
+if [ -f "$stf_startup/STFLicenseBuilder.dotm" ]; then
+  /bin/cp "$stf_startup/STFLicenseBuilder.dotm" "$stf_backup/STFLicenseBuilder-$(/bin/date +%Y%m%d-%H%M%S).dotm"
+fi
+/bin/cp "$stf_payload/STFLicenseBuilder.dotm" "$stf_startup/STFLicenseBuilder.dotm"
+/bin/cp "$stf_payload/STFSync.scpt" "$stf_scripts/STFSync.scpt"
+/usr/sbin/chown "$stf_user:$stf_group" "$stf_startup" "$stf_scripts" "$stf_backup" "$stf_startup/STFLicenseBuilder.dotm" "$stf_scripts/STFSync.scpt"
+/bin/chmod 644 "$stf_startup/STFLicenseBuilder.dotm" "$stf_scripts/STFSync.scpt"
+# Macro trust remains under the user's control. No security preferences are changed.
+exit 0
