@@ -13,6 +13,15 @@ Private Sub STF_ExpectMoneyError(ByVal value As String)
     STF_Assert number <> 0, "ошибочная сумма принята: " & value
 End Sub
 
+Private Sub STF_ExpectHeadError(ByVal text As String)
+    Dim result As String, errorNumber As Long
+    On Error Resume Next
+    result = STF_ParseHead(text)
+    errorNumber = Err.Number
+    On Error GoTo 0
+    STF_Assert errorNumber <> 0, "повреждённый указатель принят"
+End Sub
+
 Public Sub STF_RunTests()
     Dim doc As Document, originalRoot As String, root As String, testRoot As String
     Dim whole As String, cents As String, amount As Currency, item As Variant, head As String, oldHead As String
@@ -36,6 +45,13 @@ Public Sub STF_RunTests()
     STF_Assert STF_ValidID("web-v2_01"), "корректный код"
     STF_Assert Not STF_LibrarySource("unrelated-document.docx"), "посторонние документы не относятся к библиотеке"
     STF_Assert STF_LibrarySource(STF_Path(STF_Path(STF_ConfigRoot(), "modules"), "test.docx")), "модуль относится к библиотеке"
+    stage = "Разбор указателя редакции"
+    STF_Assert STF_ParseHead("revision-01") = "revision-01", "HEAD без перевода строки"
+    STF_Assert STF_ParseHead("revision-01" & vbLf) = "revision-01", "HEAD после Line Input"
+    STF_Assert STF_ParseHead("revision-01" & vbCrLf) = "revision-01", "HEAD с CRLF"
+    STF_ExpectHeadError ""
+    STF_ExpectHeadError "revision-01" & vbLf & "revision-02"
+    STF_ExpectHeadError "revision-01" & vbLf & vbLf
     originalRoot = GetSetting("STF License Builder", "Library", "Root", "")
     stage = "Подготовка библиотеки: " & STF_ConfigRoot()
     root = STF_Root()
@@ -57,10 +73,12 @@ Public Sub STF_RunTests()
     STF_Unfilled doc
     stage = "Сохранение первой редакции: " & root
     STF_SaveLibrary doc
+    stage = "Чтение HEAD первой редакции: " & root
     oldHead = STF_Head(STF_Get(doc, "id"))
     doc.Range(doc.Content.End - 1, doc.Content.End - 1).InsertAfter vbCr & "TEST SECOND REVISION"
     stage = "Сохранение второй редакции: " & root
     STF_SaveLibrary doc
+    stage = "Чтение HEAD второй редакции: " & root
     head = STF_Head(STF_Get(doc, "id"))
     STF_Assert head <> oldHead, "новая редакция"
     STF_Assert STF_Exists(STF_Path(STF_Path(STF_Path(root, "documents"), STF_Get(doc, "id")), oldHead & ".docx")), "предыдущий DOCX сохранён"

@@ -115,15 +115,26 @@ Failed:
     Err.Raise Err.Number, Err.Source, Err.Description
 End Sub
 
+Public Function STF_ParseHead(ByVal text As String) As String
+    ' TextFile appends LF after Line Input, even if the stored file has no newline.
+    text = Replace(text, vbCrLf, vbLf)
+    If Right$(text, 1) = vbLf Then text = Left$(text, Len(text) - 1)
+    text = Trim$(text)
+    If Not STF_ValidID(text) Then STF_Fail "Повреждён указатель редакции. Откройте предыдущий DOCX из папки документа."
+    STF_ParseHead = text
+End Function
+
 Public Function STF_Head(ByVal id As String) As String
     If Not STF_ValidID(id) Then STF_Fail "Некорректный код документа."
     Dim folder As String, target As String
     folder = STF_Path(STF_Path(STF_Root(), "documents"), id)
     If Not STF_IsFolder(folder) Then Exit Function
     target = STF_Path(folder, "HEAD")
-    If Not STF_Exists(target) And STF_Exists(STF_Path(folder, "HEAD.previous")) Then target = STF_Path(folder, "HEAD.previous")
-    STF_Head = Trim$(STF_TextFile(target))
-    If Len(STF_Head) > 0 And Not STF_ValidID(STF_Head) Then STF_Fail "Повреждён указатель редакции. Откройте предыдущий DOCX из папки документа."
+    If Not STF_Exists(target) Then
+        target = STF_Path(folder, "HEAD.previous")
+        If Not STF_Exists(target) Then Exit Function
+    End If
+    STF_Head = STF_ParseHead(STF_TextFile(target))
 End Function
 
 Public Sub STF_PublishHead(ByVal folder As String, ByVal revision As String)
