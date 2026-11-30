@@ -16,3 +16,7 @@ library locations with the macOS Word bundle paths. Office library version 2.8 a
 Word version 8.7 match the native type libraries inspected on the development Mac.
 These changes have structural regression coverage, but successful loading/compilation
 in Word is not established by source extraction or Open XML validation.
+
+Registered native library identifiers use LibidReferenceKind H (Macintosh), not G
+(Windows); see MS-OVBA 2.1.1.8. Changing the pathname without changing this discriminator
+left an invalid platform description in 2.0.2. Regression checks reject G references.

@@ -45,6 +45,8 @@ class NativePackageTests(unittest.TestCase):
                 directory = decompress_stream(ole.openstream('VBA/dir').read())
                 self.assertIn(b'{2DF8D04C-5BFA-101B-BDE5-00AA0044DE52}#2.8#0#', directory)
                 self.assertIn(b'/Applications/Microsoft Word.app/', directory)
+                self.assertEqual(directory.count(b'*\\H{'), 3)
+                self.assertNotIn(b'*\\G{', directory)
                 self.assertNotIn(b'MSO.DLL', directory)
                 self.assertNotIn(b'C:\\Windows', directory)
                 for name in (ROOT/'native/vba').glob('*'):
