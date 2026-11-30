@@ -1,6 +1,6 @@
 Option Explicit
 
-Public Function STF_Root() As String
+Public Function STF_ConfigRoot() As String
     Dim root As String
     root = GetSetting("STF License Builder", "Library", "Root", "")
     If Len(root) = 0 Then
@@ -10,6 +10,12 @@ Public Function STF_Root() As String
         root = Environ$("USERPROFILE") & "\Documents\STFLicenseBuilder"
 #End If
     End If
+    STF_ConfigRoot = root
+End Function
+
+Public Function STF_Root() As String
+    Dim root As String
+    root = STF_ConfigRoot()
     STF_Mkdir root
     STF_Mkdir STF_Path(root, "templates")
     STF_Mkdir STF_Path(root, "modules")
@@ -272,3 +278,11 @@ Public Sub STF_ModuleRules()
     STF_Set doc, "module.excludes", Trim$(excluded)
     doc.Save
 End Sub
+
+Public Function STF_LibrarySource(ByVal file As String) As Boolean
+    Dim prefix As String
+    prefix = STF_Path(STF_Path(STF_ConfigRoot(), "templates"), "")
+    If StrComp(Left$(file, Len(prefix)), prefix, vbTextCompare) = 0 Then STF_LibrarySource = True: Exit Function
+    prefix = STF_Path(STF_Path(STF_ConfigRoot(), "modules"), "")
+    STF_LibrarySource = (StrComp(Left$(file, Len(prefix)), prefix, vbTextCompare) = 0)
+End Function

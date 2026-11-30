@@ -32,6 +32,8 @@ Public Sub STF_RunTests()
     STF_Assert Not STF_Contains("webapp", "web"), "точное сопоставление кодов"
     STF_Assert Not STF_ValidID("../escape"), "защита пути"
     STF_Assert STF_ValidID("web-v2_01"), "корректный код"
+    STF_Assert Not STF_LibrarySource("unrelated-document.docx"), "посторонние документы не относятся к библиотеке"
+    STF_Assert STF_LibrarySource(STF_Path(STF_Path(STF_ConfigRoot(), "modules"), "test.docx")), "модуль относится к библиотеке"
     originalRoot = GetSetting("STF License Builder", "Library", "Root", "")
     root = STF_Root()
     STF_Mkdir STF_Path(root, "tests")
