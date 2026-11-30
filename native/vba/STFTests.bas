@@ -17,7 +17,9 @@ Public Sub STF_RunTests()
     Dim doc As Document, originalRoot As String, root As String, testRoot As String
     Dim whole As String, cents As String, amount As Currency, item As Variant, head As String, oldHead As String
     Dim errorNumber As Long, errorText As String, card As Document, selected As Collection, i As Long
+    Dim stage As String, failureNumber As Long
     On Error GoTo Failed
+    stage = "Суммы BYN/RUB и проверки кодов"
     STF_Assert STF_MoneyWords("21001,21", "BYN") = "двадцать одна тысяча один белорусский рубль 21 копейка", "BYN, тысячи и копейки"
     STF_Assert STF_MoneyWords("0.05", "RUB") = "ноль российских рублей 05 копеек", "ноль и копейки"
     STF_Assert STF_MoneyWords("12.12", "RUB") = "двенадцать российских рублей 12 копеек", "словоформы 12"
@@ -35,21 +37,29 @@ Public Sub STF_RunTests()
     STF_Assert Not STF_LibrarySource("unrelated-document.docx"), "посторонние документы не относятся к библиотеке"
     STF_Assert STF_LibrarySource(STF_Path(STF_Path(STF_ConfigRoot(), "modules"), "test.docx")), "модуль относится к библиотеке"
     originalRoot = GetSetting("STF License Builder", "Library", "Root", "")
+    stage = "Подготовка библиотеки: " & STF_ConfigRoot()
     root = STF_Root()
+    stage = "Создание тестовой папки: " & root
     STF_Mkdir STF_Path(root, "tests")
     testRoot = STF_Path(STF_Path(root, "tests"), STF_NewID())
     STF_Mkdir testRoot
+    STF_Mkdir testRoot
+    STF_Assert STF_IsFolder(testRoot), "повторное создание существующей папки"
     SaveSetting "STF License Builder", "Library", "Root", testRoot
+    stage = "Подпапки изолированной библиотеки: " & testRoot
     root = STF_Root()
+    stage = "Создание тестового документа и подстановка полей"
     Set doc = Documents.Add
     doc.Content.Text = "TEST {{NUMBER}}" & vbCr & "TEST {{AMOUNT_WORDS}}"
     STF_ReplaceField doc, "NUMBER", "A^&B"
     STF_Assert InStr(doc.Content.Text, "A^&B") > 0, "буквальная подстановка без интерпретации ^&"
     STF_ReplaceField doc, "AMOUNT_WORDS", STF_MoneyWords("1.01", "BYN")
     STF_Unfilled doc
+    stage = "Сохранение первой редакции: " & root
     STF_SaveLibrary doc
     oldHead = STF_Head(STF_Get(doc, "id"))
     doc.Range(doc.Content.End - 1, doc.Content.End - 1).InsertAfter vbCr & "TEST SECOND REVISION"
+    stage = "Сохранение второй редакции: " & root
     STF_SaveLibrary doc
     head = STF_Head(STF_Get(doc, "id"))
     STF_Assert head <> oldHead, "новая редакция"
@@ -62,6 +72,7 @@ Public Sub STF_RunTests()
     STF_Assert errorNumber <> 0, "устаревшая редакция должна блокироваться"
     doc.Close wdDoNotSaveChanges
     Set doc = Nothing
+    stage = "Создание тестовых шаблонов и модулей: " & root
     STF_TestFixture STF_Path(STF_Path(root, "templates"), "contract.docx"), "TEST CONTRACT {{NUMBER}}" & vbCr & "{{MODULES}}"
     STF_TestFixture STF_Path(STF_Path(root, "templates"), "invoice.docx"), "TEST INVOICE {{AMOUNT}} {{CURRENCY}}"
     STF_TestFixture STF_Path(STF_Path(root, "templates"), "act.docx"), "TEST ACT {{LICENSEE}}"
@@ -84,6 +95,7 @@ Public Sub STF_RunTests()
     errorNumber = Err.Number
     On Error GoTo Failed
     STF_Assert errorNumber <> 0, "несовместимые модули должны блокироваться"
+    stage = "Создание карточки договора"
     STF_NewCard
     Set card = ActiveDocument
     card.Tables(1).Cell(2, 2).Range.Text = "TEST-01"
@@ -97,6 +109,7 @@ Public Sub STF_RunTests()
     For i = 2 To card.Tables(2).Rows.Count
         If STF_Cell(card.Tables(2).Cell(i, 1)) = "m1" Then card.Tables(2).Cell(i, 3).Range.Text = "ДА"
     Next i
+    stage = "Сборка договора, счёта и акта"
     STF_Build True
     Set doc = ActiveDocument
     STF_Assert doc.Sections.Count = 3, "договор, счёт и акт должны образовать три секции"
@@ -107,6 +120,7 @@ Public Sub STF_RunTests()
     STF_Unfilled doc
     doc.Paragraphs(1).Range.Style = "STF Level 1"
     doc.Paragraphs(2).Range.Style = "STF Level 2"
+    stage = "Нумерация документа"
     STF_NumberDocument doc
     STF_Assert doc.Paragraphs(1).Range.ListFormat.ListString = "1.", "номер статьи"
     STF_Assert doc.Paragraphs(2).Range.ListFormat.ListString = "1.1.", "номер пункта"
@@ -116,6 +130,7 @@ Public Sub STF_RunTests()
     MsgBox "Самопроверка пройдена. Проверены суммы, подстановка полей, коды, сохранение редакций и отказ при конфликте. Проверены также связи модулей, сборка трёх секций и нумерация. Тестовые DOCX оставлены в " & testRoot & vbCr & "Проверьте отдельно реальную сборку договора, счёта и акта, нумерацию и GitHub.", vbInformation, "License Builder"
     Exit Sub
 Failed:
+    failureNumber = Err.Number
     errorText = Err.Description
     gSTFWriting = False
     On Error Resume Next
@@ -123,7 +138,7 @@ Failed:
     If Not card Is Nothing Then card.Close wdDoNotSaveChanges
     If Len(testRoot) > 0 Then SaveSetting "STF License Builder", "Library", "Root", originalRoot
     On Error GoTo 0
-    MsgBox "Самопроверка не пройдена: " & errorText, vbExclamation, "License Builder"
+    MsgBox "Самопроверка не пройдена." & vbCr & "Этап: " & stage & vbCr & "Ошибка " & CStr(failureNumber) & ": " & errorText, vbExclamation, "License Builder"
 End Sub
 
 Private Sub STF_TestFixture(ByVal file As String, ByVal text As String, Optional ByVal moduleID As String = "", Optional ByVal required As String = "", Optional ByVal excluded As String = "")

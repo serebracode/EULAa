@@ -33,8 +33,27 @@ Public Function STF_Path(ByVal parent As String, ByVal child As String) As Strin
 #End If
 End Function
 
+Public Function STF_IsFolder(ByVal path As String) As Boolean
+    Dim attributes As Long, errorNumber As Long, errorText As String
+    On Error GoTo Failed
+    attributes = GetAttr(path)
+    STF_IsFolder = ((attributes And vbDirectory) = vbDirectory)
+    Exit Function
+Failed:
+    errorNumber = Err.Number: errorText = Err.Description
+    If errorNumber = 53 Or errorNumber = 76 Then Exit Function
+    Err.Raise errorNumber, "License Builder", "Проверка папки: " & path & vbCr & errorText
+End Function
+
 Public Sub STF_Mkdir(ByVal path As String)
-    If Len(Dir$(path, vbDirectory)) = 0 Then MkDir path
+    Dim errorNumber As Long, errorText As String
+    If STF_IsFolder(path) Then Exit Sub
+    On Error GoTo Failed
+    MkDir path
+    Exit Sub
+Failed:
+    errorNumber = Err.Number: errorText = Err.Description
+    Err.Raise errorNumber, "License Builder", "Создание папки: " & path & vbCr & errorText
 End Sub
 
 Public Function STF_Exists(ByVal path As String) As Boolean
@@ -100,7 +119,7 @@ Public Function STF_Head(ByVal id As String) As String
     If Not STF_ValidID(id) Then STF_Fail "Некорректный код документа."
     Dim folder As String, target As String
     folder = STF_Path(STF_Path(STF_Root(), "documents"), id)
-    If Len(Dir$(folder, vbDirectory)) = 0 Then Exit Function
+    If Not STF_IsFolder(folder) Then Exit Function
     target = STF_Path(folder, "HEAD")
     If Not STF_Exists(target) And STF_Exists(STF_Path(folder, "HEAD.previous")) Then target = STF_Path(folder, "HEAD.previous")
     STF_Head = Trim$(STF_TextFile(target))
