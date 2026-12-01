@@ -5,6 +5,19 @@ using DocumentFormat.OpenXml;
 using System.Xml.Linq;
 using System.IO.Compression;
 
+if (args[0] == "--docx")
+{
+    foreach (var file in args.Skip(1))
+    {
+        using var candidate = WordprocessingDocument.Open(file, false);
+        var issues = new OpenXmlValidator(FileFormatVersions.Office2016).Validate(candidate).ToList();
+        foreach (var issue in issues) Console.Error.WriteLine($"{file} {issue.Part?.Uri} {issue.Path?.XPath}: {issue.Description}");
+        if (issues.Count > 0) Environment.Exit(1);
+        Console.WriteLine($"Open XML SDK DOCX PASS: {file}");
+    }
+    return;
+}
+
 using var doc = WordprocessingDocument.Open(args[0], false);
 if (doc.DocumentType != WordprocessingDocumentType.MacroEnabledTemplate || doc.MainDocumentPart?.VbaProjectPart is null) throw new Exception("Not a Word macro template");
 // The SDK schema validator does not enforce Word's mandatory supplemental relationship.

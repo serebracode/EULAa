@@ -1,0 +1,296 @@
+{
+  "scope": "BYN; Базовая offline; one font-complex position; no module insertion slot added",
+  "amount_change": "User approved full BYN wording with kopecks, replacing the complete original amount block",
+  "files": {
+    "contract": {
+      "source": "STF_Базовая_offline.docx",
+      "sha256": "5814e4de852fc9af60f9c8edcaec18a6824625914d91dd329856b2f9afe9233c",
+      "patches": [
+        {
+          "paragraph": 0,
+          "from": "№__",
+          "to": "№{{NUMBER}}",
+          "count": 1
+        },
+        {
+          "paragraph": 4,
+          "from": "«___» _______________ 20__ года",
+          "to": "{{DATE}}",
+          "count": 1
+        },
+        {
+          "paragraph": 6,
+          "from": "____________________",
+          "to": "{{LICENSEE}}",
+          "count": 1
+        },
+        {
+          "paragraph": 6,
+          "from": "________________",
+          "to": "{{LICENSEE_REPRESENTATIVE}}",
+          "count": 1
+        },
+        {
+          "paragraph": 6,
+          "from": "_________",
+          "to": "{{LICENSEE_BASIS}}",
+          "count": 1
+        },
+        {
+          "paragraph": 114,
+          "from": "телефон: ___________",
+          "to": "телефон: {{LICENSEE_PHONE}}",
+          "count": 1
+        },
+        {
+          "paragraph": 114,
+          "from": "e-mail: ________________",
+          "to": "e-mail: {{LICENSEE_EMAIL}}",
+          "count": 1
+        },
+        {
+          "paragraph": 125,
+          "from": "УНП: 290447975",
+          "to": "{{LICENSOR_REQUISITES}}",
+          "count": 1
+        },
+        {
+          "paragraph": 126,
+          "from": "Юридический адрес: Республика Беларусь, 220000, г. Минск, пр. Независимости, д. 95А, оф. 37",
+          "to": "",
+          "count": 1
+        },
+        {
+          "paragraph": 127,
+          "from": "Текущий (расчетный) счет: BY52ALFA30132176460130270000 ",
+          "to": "",
+          "count": 1
+        },
+        {
+          "paragraph": 128,
+          "from": "в BYN в ЗАО «Альфа-Банк» ",
+          "to": "",
+          "count": 1
+        },
+        {
+          "paragraph": 129,
+          "from": "БИК: ALFABY2X",
+          "to": "",
+          "count": 1
+        },
+        {
+          "paragraph": 131,
+          "from": "Адрес электронной почты: fonts@serebryakov.com",
+          "to": "",
+          "count": 1
+        },
+        {
+          "paragraph": 132,
+          "from": "__________________________________",
+          "to": "{{LICENSEE}}",
+          "count": 1
+        },
+        {
+          "paragraph": 134,
+          "from": "УНП:____________",
+          "to": "{{LICENSEE_REQUISITES}}",
+          "count": 1
+        },
+        {
+          "paragraph": 135,
+          "from": "Юридический адрес:________________",
+          "to": "",
+          "count": 1
+        },
+        {
+          "paragraph": 136,
+          "from": "__________________________________",
+          "to": "",
+          "count": 1
+        },
+        {
+          "paragraph": 137,
+          "from": "Банковские реквизиты:______________",
+          "to": "",
+          "count": 1
+        },
+        {
+          "paragraph": 138,
+          "from": "__________________________________",
+          "to": "",
+          "count": 1
+        },
+        {
+          "paragraph": 142,
+          "from": "______________/__________________",
+          "to": "______________/{{LICENSEE_SIGNATORY}}",
+          "count": 1
+        }
+      ],
+      "fields": [
+        "DATE",
+        "LICENSEE",
+        "LICENSEE_BASIS",
+        "LICENSEE_EMAIL",
+        "LICENSEE_PHONE",
+        "LICENSEE_REPRESENTATIVE",
+        "LICENSEE_REQUISITES",
+        "LICENSEE_SIGNATORY",
+        "LICENSOR_REQUISITES",
+        "NUMBER"
+      ]
+    },
+    "invoice": {
+      "source": "STF-Invoice.docx",
+      "sha256": "676a5445aa0254e51d2caca5064c0e1b127423705d6b081d4513b022a421ac8b",
+      "patches": [
+        {
+          "paragraph": 1,
+          "from": "№___ от __.__.____",
+          "to": "№{{NUMBER}} от {{DATE}}",
+          "count": 1
+        },
+        {
+          "paragraph": 3,
+          "from": "                                                                                                                         ",
+          "to": "\t",
+          "count": 1
+        },
+        {
+          "paragraph": 3,
+          "from": "__.__.2021",
+          "to": "{{INVOICE_DATE}}",
+          "count": 1
+        },
+        {
+          "paragraph": 5,
+          "from": "№___ от __.__.____",
+          "to": "№{{NUMBER}} от {{DATE}}",
+          "count": 1
+        },
+        {
+          "paragraph": 5,
+          "from": "____________________",
+          "to": "{{LICENSEE}}",
+          "count": 1
+        },
+        {
+          "paragraph": 5,
+          "from": "________________",
+          "to": "{{LICENSEE_REPRESENTATIVE}}",
+          "count": 1
+        },
+        {
+          "paragraph": 5,
+          "from": "_________",
+          "to": "{{LICENSEE_BASIS}}",
+          "count": 1
+        },
+        {
+          "paragraph": 27,
+          "from": "_____‬ (_________) белорусских рублей",
+          "to": "{{AMOUNT}} ({{AMOUNT_WORDS}})",
+          "count": 1
+        },
+        {
+          "paragraph": 0,
+          "from": "№__",
+          "to": "№{{INVOICE_NUMBER}}",
+          "count": 1
+        },
+        {
+          "paragraph": 40,
+          "from": "_______________________________",
+          "to": "{{LICENSEE}}",
+          "count": 1
+        },
+        {
+          "paragraph": 44,
+          "from": "_________________ /__________________",
+          "to": "_________________ /{{LICENSEE_SIGNATORY}}",
+          "count": 1
+        }
+      ],
+      "fields": [
+        "AMOUNT",
+        "AMOUNT_WORDS",
+        "DATE",
+        "FONT_FEATURES",
+        "FONT_NAME",
+        "INVOICE_DATE",
+        "INVOICE_NUMBER",
+        "LICENSEE",
+        "LICENSEE_BASIS",
+        "LICENSEE_REPRESENTATIVE",
+        "LICENSEE_SIGNATORY",
+        "NUMBER"
+      ]
+    },
+    "act": {
+      "source": "STF-Act.docx",
+      "sha256": "dea1c5b003e68bd528b9986a2fe9e6adb94a0aceb34b766580de457ae5c25e8b",
+      "patches": [
+        {
+          "paragraph": 1,
+          "from": "№___ от __.__.____",
+          "to": "№{{NUMBER}} от {{DATE}}",
+          "count": 1
+        },
+        {
+          "paragraph": 3,
+          "from": "                                                                                                                         ",
+          "to": "\t",
+          "count": 1
+        },
+        {
+          "paragraph": 3,
+          "from": "__.__.2021",
+          "to": "{{ACT_DATE}}",
+          "count": 1
+        },
+        {
+          "paragraph": 7,
+          "from": "№___ от __.__.____",
+          "to": "№{{NUMBER}} от {{DATE}}",
+          "count": 1
+        },
+        {
+          "paragraph": 7,
+          "from": "____________________",
+          "to": "{{LICENSEE}}",
+          "count": 1
+        },
+        {
+          "paragraph": 7,
+          "from": "________________",
+          "to": "{{LICENSEE_REPRESENTATIVE}}",
+          "count": 1
+        },
+        {
+          "paragraph": 7,
+          "from": "_________",
+          "to": "{{LICENSEE_BASIS}}",
+          "count": 1
+        },
+        {
+          "paragraph": 29,
+          "from": "_____‬ (_________) белорусских рублей",
+          "to": "{{AMOUNT}} ({{AMOUNT_WORDS}})",
+          "count": 1
+        }
+      ],
+      "fields": [
+        "ACT_DATE",
+        "AMOUNT",
+        "AMOUNT_WORDS",
+        "DATE",
+        "FONT_FEATURES",
+        "FONT_NAME",
+        "LICENSEE",
+        "LICENSEE_BASIS",
+        "LICENSEE_REPRESENTATIVE",
+        "NUMBER"
+      ]
+    }
+  }
+}

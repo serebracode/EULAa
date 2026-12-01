@@ -179,6 +179,68 @@ Public Sub STF_Unfilled(ByVal doc As Document)
     Next story
 End Sub
 
+Public Function STF_TemplateIssue(ByVal text As String, ByVal values As Collection, Optional ByVal templateCurrency As String = "", Optional ByVal fixedLicensor As String = "") As String
+    Dim at As Long, finish As Long, key As String, value As String, missing As Boolean
+    ' Validate every template slot before any draft file is created.
+    If Len(templateCurrency) > 0 Then
+        If StrComp(CStr(values("CURRENCY")), templateCurrency, vbTextCompare) <> 0 Then
+            STF_TemplateIssue = "Шаблон рассчитан на " & templateCurrency & ". Выберите эту валюту или другой согласованный шаблон."
+            Exit Function
+        End If
+    End If
+    If Len(fixedLicensor) > 0 Then
+        If Trim$(CStr(values("LICENSOR"))) <> fixedLicensor Then
+            STF_TemplateIssue = "Лицензиар в карточке не совпадает с неизменяемым текстом шаблона."
+            Exit Function
+        End If
+    End If
+    at = InStr(1, text, "{{", vbBinaryCompare)
+    Do While at > 0
+        finish = InStr(at + 2, text, "}}", vbBinaryCompare)
+        If finish = 0 Then
+            STF_TemplateIssue = "В шаблоне есть незакрытое поле."
+            Exit Function
+        End If
+        key = UCase$(Mid$(text, at + 2, finish - at - 2))
+        If Not STF_ValidID(key) Then
+            STF_TemplateIssue = "Некорректное поле: " & key
+            Exit Function
+        End If
+        If key <> "MODULES" Then
+            On Error Resume Next
+            Err.Clear
+            value = CStr(values(key))
+            missing = (Err.Number <> 0)
+            On Error GoTo 0
+            If missing Or Len(Trim$(value)) = 0 Then
+                STF_TemplateIssue = "Заполните поле карточки " & key & ". Если строки нет, добавьте её в первую таблицу карточки."
+                Exit Function
+            End If
+        End If
+        at = InStr(finish + 2, text, "{{", vbBinaryCompare)
+    Loop
+End Function
+
+Private Sub STF_ValidateTemplates(ByVal values As Collection)
+    Dim contract As String, invoice As String, act As String, root As String
+    Dim item As Variant, source As Document, errorText As String
+    root = STF_Root()
+    contract = STF_Path(STF_Path(root, "templates"), "contract.docx")
+    invoice = STF_Path(STF_Path(root, "templates"), "invoice.docx")
+    act = STF_Path(STF_Path(root, "templates"), "act.docx")
+    For Each item In Array(contract, invoice, act)
+        If Not STF_Exists(CStr(item)) Then STF_Fail "Импортируйте согласованный шаблон " & CStr(item)
+        Set source = STF_OpenReadOnly(CStr(item))
+        If Len(Trim$(Replace(source.Content.Text, vbCr, ""))) = 0 Then
+            source.Close wdDoNotSaveChanges
+            STF_Fail "Один из шаблонов пуст."
+        End If
+        errorText = STF_TemplateIssue(source.Content.Text, values, STF_Get(source, "currency"), STF_Get(source, "fixedLicensor"))
+        source.Close wdDoNotSaveChanges
+        If Len(errorText) > 0 Then STF_Fail errorText
+    Next item
+End Sub
+
 Public Sub STF_Build(Optional ByVal silent As Boolean = False)
     Dim card As Document, output As Document, values As Collection, selected As Collection
     Dim contract As String, invoice As String, act As String, draft As String, marker As Range, at As Long, before As Long
@@ -190,15 +252,7 @@ Public Sub STF_Build(Optional ByVal silent As Boolean = False)
     contract = STF_Path(STF_Path(STF_Root(), "templates"), "contract.docx")
     invoice = STF_Path(STF_Path(STF_Root(), "templates"), "invoice.docx")
     act = STF_Path(STF_Path(STF_Root(), "templates"), "act.docx")
-    For Each item In Array(contract, invoice, act)
-        If Not STF_Exists(CStr(item)) Then STF_Fail "Импортируйте согласованный шаблон " & CStr(item)
-        Set source = STF_OpenReadOnly(CStr(item))
-        If Len(Trim$(Replace(source.Content.Text, vbCr, ""))) = 0 Then
-            source.Close wdDoNotSaveChanges
-            STF_Fail "Один из шаблонов пуст."
-        End If
-        source.Close wdDoNotSaveChanges
-    Next item
+    STF_ValidateTemplates values
     STF_Mkdir STF_Path(STF_Root(), "drafts")
     draft = STF_Path(STF_Path(STF_Root(), "drafts"), STF_NewID() & ".docx")
     Set output = STF_OpenReadOnly(contract)
@@ -255,6 +309,7 @@ Public Sub STF_CheckActive()
         Set values = STF_ReadFields(ActiveDocument)
         Set selected = STF_Selected(ActiveDocument)
         STF_ValidateModules selected
+        STF_ValidateTemplates values
     Else
         STF_Unfilled ActiveDocument
     End If

@@ -26,7 +26,7 @@ Public Sub STF_RunTests()
     Dim doc As Document, originalRoot As String, root As String, testRoot As String
     Dim whole As String, cents As String, amount As Currency, item As Variant, head As String, oldHead As String
     Dim errorNumber As Long, errorText As String, card As Document, selected As Collection, i As Long
-    Dim stage As String, failureNumber As Long
+    Dim stage As String, failureNumber As Long, fieldValues As Collection
     On Error GoTo Failed
     stage = "Суммы BYN/RUB и проверки кодов"
     STF_Assert STF_MoneyWords("21001,21", "BYN") = "двадцать одна тысяча один белорусский рубль 21 копейка", "BYN, тысячи и копейки"
@@ -45,6 +45,16 @@ Public Sub STF_RunTests()
     STF_Assert STF_ValidID("web-v2_01"), "корректный код"
     STF_Assert Not STF_LibrarySource("unrelated-document.docx"), "посторонние документы не относятся к библиотеке"
     STF_Assert STF_LibrarySource(STF_Path(STF_Path(STF_ConfigRoot(), "modules"), "test.docx")), "модуль относится к библиотеке"
+    stage = "Проверка полей реальных шаблонов"
+    Set fieldValues = New Collection
+    fieldValues.Add "BYN", "CURRENCY"
+    fieldValues.Add "TEST LICENSOR", "LICENSOR"
+    fieldValues.Add "", "EMPTY_FIELD"
+    STF_Assert Len(STF_TemplateIssue("{{MISSING_FIELD}}", fieldValues)) > 0, "отсутствующее поле блокирует сборку"
+    STF_Assert Len(STF_TemplateIssue("{{EMPTY_FIELD}}", fieldValues)) > 0, "пустое поле блокирует сборку"
+    STF_Assert Len(STF_TemplateIssue("{{CURRENCY}}", fieldValues, "RUB")) > 0, "неподходящая валюта блокирует сборку"
+    STF_Assert Len(STF_TemplateIssue("{{CURRENCY}}", fieldValues, "BYN", "OTHER")) > 0, "другой лицензиар блокирует сборку"
+    STF_Assert Len(STF_TemplateIssue("{{CURRENCY}}", fieldValues, "BYN", "TEST LICENSOR")) = 0, "заполненное поле допускается"
     stage = "Разбор указателя редакции"
     STF_Assert STF_ParseHead("revision-01") = "revision-01", "HEAD без перевода строки"
     STF_Assert STF_ParseHead("revision-01" & vbLf) = "revision-01", "HEAD после Line Input"

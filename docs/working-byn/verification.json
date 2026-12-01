@@ -1,0 +1,25 @@
+{
+  "version": "2.1.1",
+  "native_tests": 23,
+  "working_template_tests": 2,
+  "sdk": "PASS for DOTM and four DOCX",
+  "renderer": "Bundled LibreOffice; not Microsoft Word",
+  "pages": {
+    "contract": 9,
+    "invoice": 1,
+    "act": 1,
+    "card": 1
+  },
+  "contract_unchanged_render_pages": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "word_assembly": "NOT RUN; user acceptance required",
+  "scope": "BYN; one font-complex position; no modules selected; originals unchanged",
+  "amount_change": "Full amount with kopecks approved by user 2026-12-01"
+}

@@ -1,0 +1,92 @@
+[
+  {
+    "key": "NUMBER",
+    "label": "Номер договора",
+    "default": ""
+  },
+  {
+    "key": "DATE",
+    "label": "Дата договора",
+    "default": ""
+  },
+  {
+    "key": "CURRENCY",
+    "label": "Валюта",
+    "default": "BYN"
+  },
+  {
+    "key": "AMOUNT",
+    "label": "Общая сумма",
+    "default": ""
+  },
+  {
+    "key": "LICENSOR",
+    "label": "Лицензиар",
+    "default": "Индивидуальный предприниматель Серебряков Денис Родионович"
+  },
+  {
+    "key": "LICENSEE",
+    "label": "Лицензиат",
+    "default": ""
+  },
+  {
+    "key": "LICENSOR_REQUISITES",
+    "label": "Реквизиты лицензиара",
+    "default": "УНП: 290447975\nЮридический адрес: Республика Беларусь, 220000, г. Минск, пр. Независимости, д. 95А, оф. 37\nТекущий (расчетный) счет: BY52ALFA30132176460130270000\nв BYN в ЗАО «Альфа-Банк»\nБИК: ALFABY2X\nАдрес электронной почты: fonts@serebryakov.com"
+  },
+  {
+    "key": "LICENSEE_REQUISITES",
+    "label": "Реквизиты лицензиата",
+    "default": ""
+  },
+  {
+    "key": "LICENSEE_REPRESENTATIVE",
+    "label": "Представитель лицензиата",
+    "default": ""
+  },
+  {
+    "key": "LICENSEE_BASIS",
+    "label": "Основание полномочий",
+    "default": ""
+  },
+  {
+    "key": "LICENSEE_PHONE",
+    "label": "Телефон лицензиата",
+    "default": ""
+  },
+  {
+    "key": "LICENSEE_EMAIL",
+    "label": "E-mail лицензиата",
+    "default": ""
+  },
+  {
+    "key": "LICENSEE_SIGNATORY",
+    "label": "ФИО под подписью",
+    "default": ""
+  },
+  {
+    "key": "INVOICE_NUMBER",
+    "label": "Номер счёта",
+    "default": ""
+  },
+  {
+    "key": "INVOICE_DATE",
+    "label": "Дата счёта",
+    "default": ""
+  },
+  {
+    "key": "ACT_DATE",
+    "label": "Дата акта",
+    "default": ""
+  },
+  {
+    "key": "FONT_NAME",
+    "label": "Шрифтовой комплекс",
+    "default": ""
+  },
+  {
+    "key": "FONT_FEATURES",
+    "label": "Характеристики и объём использования",
+    "default": ""
+  }
+]
