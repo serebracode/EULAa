@@ -211,8 +211,9 @@ Public Sub STF_RunTests()
     stage = "Загрузка вертикальной формы и динамических полей"
     Load LicenseBuilderForm
     LicenseBuilderForm.RefreshEditor
+    LicenseBuilderForm.VerifyPages
     STF_Assert LicenseBuilderForm.Width >= 460, "ширина формы"
-    STF_Assert LicenseBuilderForm.Height >= 640, "высота формы"
+    STF_Assert LicenseBuilderForm.Height <= 600, "высота формы"
     Unload LicenseBuilderForm
     STF_EditorClose
     Set card = Nothing

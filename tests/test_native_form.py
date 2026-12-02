@@ -43,7 +43,7 @@ class NativeFormTests(unittest.TestCase):
   self.assertIn('Attribute VB_PredeclaredId = True',source)
   self.assertTrue(source.replace('\r\n','\n').strip().endswith((ROOT/'native/forms/LicenseBuilderForm.frm').read_text().strip()))
   handler=decompress_stream(self.ole.openstream('VBA/CSTFFormEvent').read()).decode('mac_cyrillic')
-  for kind in ['MSForms.CheckBox','MSForms.TextBox','MSForms.CommandButton']:self.assertIn(kind,handler)
+  for kind in ['MSForms.CheckBox','MSForms.TextBox','MSForms.CommandButton','MSForms.ComboBox']:self.assertIn(kind,handler)
  def test_modal_form_returns_before_word_build_and_no_startup_show(self):
   source=(ROOT/'native/vba/STFForm.bas').read_text()
   self.assertLess(source.index('LicenseBuilderForm.Show vbModal'),source.index('STF_BuildCard'))
@@ -52,6 +52,24 @@ class NativeFormTests(unittest.TestCase):
   core=(ROOT/'native/vba/STFCore.bas').read_text().split('Public Sub AutoExec()',1)[1].split('End Sub',1)[0]
   self.assertNotIn('STF_OpenForm',core)
   self.assertNotIn('.Show',core)
+ def test_navigation_flushes_values_before_removing_page_controls(self):
+  source=(ROOT/'native/forms/LicenseBuilderForm.frm').read_text()
+  selector=source.split('Public Sub SelectorChanged(',1)[1].split('End Sub',1)[0]
+  self.assertLess(selector.index('FlushFields'),selector.index('DrawPage'))
+  action=source.split('Public Sub Action(',1)[1].split('End Sub',1)[0]
+  self.assertLess(action.index('FlushFields'),action.index('Case "previous", "next"'))
+  self.assertIn('If handler.Editor Is Nothing Then',source)
+  self.assertIn('value = CStr(handler.Selector.Value)',source)
+  self.assertIn('If mDrawing Or mBusy Then Exit Sub',selector)
+ def test_layout_uses_host_work_area_and_no_body_wheel_dependency(self):
+  source=(ROOT/'native/forms/LicenseBuilderForm.frm').read_text()
+  self.assertIn('Application.UsableHeight',source)
+  self.assertIn('Application.UsableWidth',source)
+  self.assertIn('mBody.ScrollBars = 0',source)
+  self.assertIn('capacity = mBodyHeight - 8',source)
+  self.assertIn('used + FieldHeight(key) > capacity',source)
+  self.assertIn('control.Top + control.Height > mBody.Height',source)
+  self.assertIn('LicenseBuilderForm.VerifyPages',(ROOT/'native/vba/STFTests.bas').read_text())
  def test_launcher_is_manual_and_creates_no_blank_document(self):
   source=(ROOT/'native/macos/OpenLicenseBuilder.applescript').read_text()
   self.assertIn('run VB macro macro name "STFLicenseBuilder.STFForm.STF_OpenForm"',source)
