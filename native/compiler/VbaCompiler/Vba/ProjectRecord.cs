@@ -50,7 +50,7 @@ namespace vbamc.Vba
 
             foreach (var module in this.Modules.OrderBy(unit => unit.Type))
             {
-                writer.WriteLine($"{module.Type}={module.NameForProject}");
+                writer.WriteLine($"{(module.Type == ModuleUnitType.Designer ? "BaseClass" : module.Type.ToString())}={module.NameForProject}");
             }
 
             writer.WriteLine($@"Name=""{this.Name}""");

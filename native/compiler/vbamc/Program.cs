@@ -20,6 +20,9 @@ public class Program
     [Option("-c|--class")]
     public IEnumerable<string> Classes { get; } = [];
 
+    [Option("--form")]
+    public IEnumerable<string> Forms { get; } = [];
+
     [Option("-d|--document")]
     public string? Document { get; }
 
@@ -85,6 +88,8 @@ public class Program
 
             compiler.AddClass(path);
         }
+
+        foreach (var form in this.Forms) compiler.AddForm(Path.IsPathRooted(form) ? form : Path.Combine(wd, form));
 
         foreach (var property in this.ExtendedProperties)
         {

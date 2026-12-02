@@ -133,6 +133,7 @@ namespace vbamc.Vba
                 ModuleUnitType.Document => TypeDocumentId,
                 ModuleUnitType.Module => TypeModuleId,
                 ModuleUnitType.Class => TypeClassId,
+                ModuleUnitType.Designer => TypeClassId,
                 _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
             };
         }

@@ -208,6 +208,12 @@ Public Sub STF_RunTests()
     STF_Assert InStr(doc.Content.Text, "TYPE TWO") > 0, "второй пользовательский блок"
     STF_Assert doc.Content.Font.Size = 11, "единый размер шрифта пользовательской сборки"
     doc.Close wdDoNotSaveChanges: Set doc = Nothing
+    stage = "Загрузка вертикальной формы и динамических полей"
+    Load LicenseBuilderForm
+    LicenseBuilderForm.RefreshEditor
+    STF_Assert LicenseBuilderForm.Width >= 460, "ширина формы"
+    STF_Assert LicenseBuilderForm.Height >= 640, "высота формы"
+    Unload LicenseBuilderForm
     STF_EditorClose
     Set card = Nothing
     SaveSetting "STF License Builder", "Library", "Root", originalRoot
@@ -218,6 +224,7 @@ Failed:
     errorText = Err.Description
     gSTFWriting = False
     On Error Resume Next
+    Unload LicenseBuilderForm
     If Not doc Is Nothing Then doc.Close wdDoNotSaveChanges
     If Not card Is Nothing Then card.Close wdDoNotSaveChanges
     STF_EditorClose

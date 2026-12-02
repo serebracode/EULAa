@@ -30,6 +30,16 @@ namespace vbamc.Vba
             "Attribute VB_Customizable = True\r\n" +
             "\r\n";
 
+        public const string FormHeaderTemplate =
+            "Attribute VB_Name = \"{0}\"\r\n" +
+            "Attribute VB_Base = \"0{{A882C787-2568-4396-93E6-0593D9955178}}{{E3B02A1F-F04F-4F91-AAB1-1D60A534D019}}\"\r\n" +
+            "Attribute VB_GlobalNameSpace = False\r\n" +
+            "Attribute VB_Creatable = False\r\n" +
+            "Attribute VB_PredeclaredId = True\r\n" +
+            "Attribute VB_Exposed = False\r\n" +
+            "Attribute VB_TemplateDerived = False\r\n" +
+            "Attribute VB_Customizable = False\r\n\r\n";
+
         private ModuleUnit()
         {}
 
@@ -70,6 +80,7 @@ namespace vbamc.Vba
                 ModuleUnitType.Document => ThisDocumentHeaderTemplate,
                 ModuleUnitType.Module => ModuleHeaderTemplate,
                 ModuleUnitType.Class => ClassHeaderTemplate,
+                ModuleUnitType.Designer => FormHeaderTemplate,
                 _ => throw new ArgumentOutOfRangeException("ModuleUnitType", "ModuleUnitType value is not supported yet.")
             };
 

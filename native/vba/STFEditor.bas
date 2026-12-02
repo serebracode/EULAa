@@ -136,13 +136,7 @@ Failed:
 End Function
 
 Public Sub STF_EditorOpen()
-    Dim card As Document
-    Set card = STF_EditorCard()
-    If gSTFRibbon Is Nothing Then STF_Fail "Лента Word ещё не загружена. Перезапустите Word."
-    STF_RefreshTypes
-    STF_CollectFields
-    gSTFRibbon.Invalidate
-    gSTFRibbon.ActivateTab "stfRightsTab"
+    STF_OpenForm
 End Sub
 
 Private Function STF_EditorRow(ByVal key As String) As Long
@@ -475,9 +469,16 @@ Failed:
 End Sub
 
 Public Sub STF_TypeToggle(ByVal control As Object, ByVal pressed As Boolean)
-    Dim card As Document, row As Long, i As Long, maximum As Long, order As String
     On Error GoTo Failed
-    Set card = STF_EditorCard(): row = STF_ModuleRow(STF_ControlType(control), card)
+    STF_SetChosenType STF_ControlType(control), pressed
+    Exit Sub
+Failed:
+    MsgBox Err.Description, vbExclamation, "License Builder"
+End Sub
+
+Public Sub STF_SetChosenType(ByVal id As String, ByVal pressed As Boolean)
+    Dim card As Document, row As Long, i As Long, maximum As Long, order As String
+    Set card = STF_EditorCard(): row = STF_ModuleRow(id, card)
     If pressed Then
         For i = 2 To card.Tables(2).Rows.Count
             order = STF_Cell(card.Tables(2).Cell(i, 4))
@@ -493,9 +494,6 @@ Public Sub STF_TypeToggle(ByVal control As Object, ByVal pressed As Boolean)
     card.Save
     STF_CollectFields
     If Not gSTFRibbon Is Nothing Then gSTFRibbon.Invalidate
-    Exit Sub
-Failed:
-    MsgBox Err.Description, vbExclamation, "License Builder"
 End Sub
 
 Public Sub STF_OpenType(ByVal control As Object)
@@ -796,4 +794,19 @@ Public Sub STF_TypeFields()
         at = InStr(finish + 2, text, "{{")
     Loop
     doc.Save
+End Sub
+
+Public Function STF_EditorFieldNeeded(ByVal key As String) As Boolean
+    STF_EditorFieldNeeded = (Len(mRequired) = 0 Or STF_Contains(mRequired, key))
+End Function
+
+Public Sub STF_FormNewCard()
+    Dim card As Document, file As String, backup As String
+    Set card = STF_EditorCard(): file = card.FullName
+    STF_EditorClose
+    backup = STF_Path(STF_Path(STF_Root(), "cards"), "previous-" & STF_NewID() & ".docx")
+    Name file As backup
+    Set card = STF_EditorCard()
+    STF_RefreshTypes
+    STF_CollectFields
 End Sub

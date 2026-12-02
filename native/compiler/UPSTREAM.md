@@ -36,3 +36,9 @@ make its version fields explicit. Source extraction is not a Word compilation te
 2.0.5: emit Mac Cyrillic codepage 10007. CP1251 bytes were interpreted as Mac Cyrillic
 by Word on the user's Mac, reproducing the observed uppercase/я corruption exactly.
 Independent extraction checks the new codepage and complete source roundtrip.
+
+2026-12-02: added source-built UserForm designer modules and Forms control references.
+`FormDesignerStorage` emits an empty MS-OFORMS designer; runtime controls/events are
+owned by License Builder sources. No third-party VBA payload or cached type library
+is embedded. See docs/native-verification.md for Microsoft format references and
+limits: actual Word host library binding/runtime is not validated by this compiler.

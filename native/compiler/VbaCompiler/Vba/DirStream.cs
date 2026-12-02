@@ -26,7 +26,7 @@ namespace vbamc.Vba
 
             // Records
             information.WriteTo(writer);
-            references.WriteTo(writer);
+            references.WriteTo(writer, project.Modules.Any(m => m.Type == ModuleUnitType.Designer));
             modules.WriteTo(writer);
 
             // Terminator

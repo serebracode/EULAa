@@ -50,8 +50,9 @@ class NativePackageTests(unittest.TestCase):
                 expected = normal + office
                 start = directory.index(normal[:12])
                 self.assertEqual(directory[start:start+len(expected)], expected)
-                self.assertEqual(directory.count(b'*\\H{'), 1)
-                self.assertNotIn(b'*\\G{', directory)
+                self.assertEqual(directory.count(b'*\\H{'), 3)
+                self.assertEqual(directory.count(b'*\\G{'), 1)
+                self.assertIn(b'*\\G{00000000-0000-0000-0000-000000000000}#0.0#0##', directory)
                 self.assertNotIn(b'/Applications/', directory)
                 self.assertNotIn(b'MSO.DLL', directory)
                 self.assertEqual(struct.unpack_from('<I', directory, 6)[0], fixture['syskind'])
@@ -95,7 +96,7 @@ class NativePackageTests(unittest.TestCase):
                 found[name] = code.replace('\r\n', '\n').strip()
         finally:
             parser.close()
-        sources = list((ROOT / 'native/vba').glob('*.bas')) + list((ROOT / 'native/vba').glob('*.cls'))
+        sources = list((ROOT / 'native/vba').glob('*.bas')) + list((ROOT / 'native/vba').glob('*.cls')) + list((ROOT / 'native/forms').glob('*.frm'))
         self.assertEqual(len(found), len(sources))
         for source in sources:
             self.assertIn(source.name, found)
@@ -121,7 +122,7 @@ class NativePackageTests(unittest.TestCase):
         ns = {'r':'http://schemas.microsoft.com/office/2009/07/customui'}
         ribbon = ET.parse(ROOT/'native/customUI/customUI14.xml')
         self.assertGreaterEqual(len(ribbon.findall('.//r:menu', ns)), 5)
-        self.assertEqual([b.get('id') for b in ribbon.findall('.//r:group[@id="stfAssembly"]/r:button', ns)], ['stfNew','stfBuild','stfCheck','stfSave'])
+        self.assertEqual([b.get('id') for b in ribbon.findall('.//r:group[@id="stfAssembly"]/r:button', ns)], ['stfNew','stfSave'])
         with zipfile.ZipFile(ARTIFACT) as z:
             rootrels = ET.fromstring(z.read('_rels/.rels'))
             part = next(r.get('Target').lstrip('/') for r in rootrels if r.get('Type','').endswith('/ui/extensibility'))
@@ -139,7 +140,7 @@ class NativePackageTests(unittest.TestCase):
     def test_vba_declarations_do_not_use_reserved_type_names(self):
         # MS-VBAL 3.3.5.2: type keywords cannot be unescaped parameter names.
         reserved = r'Boolean|Byte|Currency|Date|Double|Integer|Long|LongLong|LongPtr|Single|String|Variant'
-        for source in (ROOT / 'native/vba').glob('*'):
+        for source in list((ROOT / 'native/vba').glob('*')) + list((ROOT / 'native/forms').glob('*.frm')):
             code = re.sub(r'"(?:""|[^"])*"', '""', source.read_text())
             self.assertIsNone(re.search(r'\b(?:ByVal|ByRef)\s+(' + reserved + r')\s+As\b', code, re.I), source.name)
             for declaration in re.findall(r'(?im)^\s*(?:Dim|Static|Public|Private)\s+([^\n]+)', code):
@@ -152,7 +153,7 @@ class NativePackageTests(unittest.TestCase):
         self.assertIsNone(re.search(r'\bscale\b', source, re.I))
 
     def test_vba_packaging_limits_and_encoding(self):
-        for source in (ROOT / 'native/vba').glob('*'):
+        for source in list((ROOT / 'native/vba').glob('*')) + list((ROOT / 'native/forms').glob('*.frm')):
             text = source.read_text(); text.encode('mac_cyrillic')
             self.assertLessEqual(max(map(len,text.splitlines())), 1023, source.name)
             continued = 0

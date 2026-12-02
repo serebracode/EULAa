@@ -8,5 +8,6 @@ namespace vbamc.Vba
         Document,
         Module,
         Class,
+        Designer,
     }
 }

@@ -46,6 +46,11 @@ namespace vbamc
             this.modules.Add(@class);
         }
 
+        public void AddForm(string path)
+        {
+            this.modules.Add(ModuleUnit.FromFile(path, ModuleUnitType.Designer, this.UserProfilePath, this.CompileForMacOnWindows));
+        }
+
         public void AddThisDocument(string path)
         {
             var document = ModuleUnit.FromFile(path, ModuleUnitType.Document, this.UserProfilePath, this.CompileForMacOnWindows);
@@ -123,6 +128,7 @@ namespace vbamc
             {
                 var moduleStream = new ModuleStream(module);
                 moduleStream.WriteTo(vbaStorage);
+                if (module.Type == ModuleUnitType.Designer) FormDesignerStorage.WriteTo(storage, module.Name);
             }
 
             // Auto-flush on storage dispose
