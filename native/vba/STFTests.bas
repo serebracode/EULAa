@@ -22,6 +22,15 @@ Private Sub STF_ExpectHeadError(ByVal text As String)
     STF_Assert errorNumber <> 0, "повреждённый указатель принят"
 End Sub
 
+Private Sub STF_ExpectDateError(ByVal text As String)
+    Dim result As String, errorNumber As Long
+    On Error Resume Next
+    result = STF_NormalizeDate(text)
+    errorNumber = Err.Number
+    On Error GoTo 0
+    STF_Assert errorNumber <> 0, "некорректная дата принята: " & text
+End Sub
+
 Public Sub STF_RunTests()
     Dim doc As Document, originalRoot As String, root As String, testRoot As String
     Dim whole As String, cents As String, amount As Currency, item As Variant, head As String, oldHead As String
@@ -45,6 +54,17 @@ Public Sub STF_RunTests()
     STF_Assert STF_ValidID("web-v2_01"), "корректный код"
     STF_Assert Not STF_LibrarySource("unrelated-document.docx"), "посторонние документы не относятся к библиотеке"
     STF_Assert STF_LibrarySource(STF_Path(STF_Path(STF_ConfigRoot(), "modules"), "test.docx")), "модуль относится к библиотеке"
+    stage = "Форматы даты и календарные границы"
+    STF_Assert STF_NormalizeDate("2 декабря 2016 года") = "2 декабря 2016 года", "полная дата и сохранение года 2016"
+    STF_Assert STF_NormalizeDate("02.12.2016") = "2 декабря 2016 года", "ДД.ММ.ГГГГ"
+    STF_Assert STF_NormalizeDate("2016-12-02") = "2 декабря 2016 года", "совместимость ISO"
+    STF_Assert STF_NormalizeDate("23.12.2026") = "23 декабря 2026 года", "двузначный день"
+    STF_Assert STF_NormalizeDate("29.02.2024") = "29 февраля 2024 года", "високосный год"
+    STF_ExpectDateError "29.02.2023"
+    STF_ExpectDateError "31 апреля 2026 года"
+    STF_ExpectDateError "2026-13-01"
+    STF_ExpectDateError "02/12/2016"
+    STF_ExpectDateError "02.12.16"
     stage = "Проверка полей реальных шаблонов"
     Set fieldValues = New Collection
     fieldValues.Add "BYN", "CURRENCY"
@@ -140,6 +160,7 @@ Public Sub STF_RunTests()
     stage = "Сборка договора, счёта и акта"
     STF_Build True
     Set doc = ActiveDocument
+    STF_Assert doc.Windows(1).Visible, "окно собранного DOCX должно быть видно"
     STF_Assert doc.Sections.Count = 3, "договор, счёт и акт должны образовать три секции"
     STF_Assert InStr(doc.Content.Text, "TEST CONTRACT TEST-01") > 0, "номер договора"
     STF_Assert InStr(doc.Content.Text, "TEST MODULE TEST A") > 0, "вставка модуля и лицензиара"

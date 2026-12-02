@@ -21,7 +21,7 @@ Public Sub STF_NewCard()
     root = STF_Root()
     keys = Split("NUMBER|DATE|CURRENCY|AMOUNT|LICENSOR|LICENSEE|LICENSOR_REQUISITES|LICENSEE_REQUISITES", "|")
     labels = Split("Номер договора|Дата|Валюта|Сумма|Лицензиар|Лицензиат|Реквизиты лицензиара|Реквизиты лицензиата", "|")
-    defaults = Array("", Format$(Date, "yyyy-mm-dd"), "BYN", "0", "", "", "", "")
+    defaults = Array("", STF_NormalizeDate(Format$(Date, "yyyy-mm-dd")), "BYN", "0", "", "", "", "")
     Set modules = STF_Files(STF_Path(root, "modules"))
     Set card = Documents.Add
     card.Content.Text = "Карточка договора STF" & vbCr & "Заполните значения. Включите нужные модули словом ДА и задайте их порядок. Коды полей используются в шаблонах внутри двойных фигурных скобок. Юридические тексты редактируются в DOCX-шаблонах и модулях." & vbCr
@@ -55,10 +55,50 @@ Public Sub STF_NewCard()
     card.Activate
 End Sub
 
+Public Function STF_NormalizeDate(ByVal raw As String, Optional ByVal fieldLabel As String = "Дата") As String
+    Dim parts As Variant, months As Variant, digits As String, text As String
+    Dim dayText As String, monthText As String, yearText As String, i As Long
+    Dim dayValue As Long, monthValue As Long, yearValue As Long, parsed As Date
+    months = Split("января февраля марта апреля мая июня июля августа сентября октября ноября декабря", " ")
+    text = LCase$(Trim$(Replace(raw, " ", " ")))
+    Do While InStr(text, "  ") > 0
+        text = Replace(text, "  ", " ")
+    Loop
+    If Len(text) = 10 And Mid$(text, 3, 1) = "." And Mid$(text, 6, 1) = "." Then
+        dayText = Left$(text, 2): monthText = Mid$(text, 4, 2): yearText = Right$(text, 4)
+    ElseIf Len(text) = 10 And Mid$(text, 5, 1) = "-" And Mid$(text, 8, 1) = "-" Then
+        yearText = Left$(text, 4): monthText = Mid$(text, 6, 2): dayText = Right$(text, 2)
+    Else
+        parts = Split(text, " ")
+        If UBound(parts) <> 3 Then GoTo BadDate
+        If parts(3) <> "года" Then GoTo BadDate
+        dayText = parts(0): yearText = parts(2)
+        For i = 0 To 11
+            If parts(1) = months(i) Then monthText = CStr(i + 1): Exit For
+        Next i
+    End If
+    If Len(dayText) < 1 Or Len(dayText) > 2 Or Len(monthText) < 1 Or Len(monthText) > 2 Or Len(yearText) <> 4 Then GoTo BadDate
+    digits = dayText & monthText & yearText
+    For i = 1 To Len(digits)
+        If InStr(1, "0123456789", Mid$(digits, i, 1), vbBinaryCompare) = 0 Then GoTo BadDate
+    Next i
+    dayValue = CLng(dayText): monthValue = CLng(monthText): yearValue = CLng(yearText)
+    If yearValue < 100 Or monthValue < 1 Or monthValue > 12 Or dayValue < 1 Or dayValue > 31 Then GoTo BadDate
+    On Error GoTo BadDate
+    parsed = DateSerial(yearValue, monthValue, dayValue)
+    On Error GoTo 0
+    If Year(parsed) <> yearValue Or Month(parsed) <> monthValue Or Day(parsed) <> dayValue Then GoTo BadDate
+    STF_NormalizeDate = CStr(dayValue) & " " & months(monthValue - 1) & " " & Format$(yearValue, "0000") & " года"
+    Exit Function
+BadDate:
+    On Error GoTo 0
+    STF_Fail fieldLabel & ": введите действительную дату, например 2 декабря 2016 года, 02.12.2016 или 2016-12-02."
+End Function
+
 Public Function STF_ReadFields(ByVal card As Document) As Collection
     Dim result As New Collection, keys As String, key As String, value As String, i As Long
     Dim whole As String, cents As String, amount As Currency, code As String, raw As String
-    Dim required As Variant, item As Variant, whenValue As Date, dateText As String
+    Dim required As Variant, item As Variant, dateText As String
     If STF_Get(card, "kind") <> "card" Or card.Tables.Count < 2 Then STF_Fail "Откройте карточку договора STF."
     If card.Tables(1).Columns.Count <> 3 Then STF_Fail "Карточка повреждена: в таблице реквизитов должно быть три столбца."
     For i = 2 To card.Tables(1).Rows.Count
@@ -75,12 +115,13 @@ Public Function STF_ReadFields(ByVal card As Document) As Collection
         If Not STF_Contains(keys, CStr(item)) Then STF_Fail "В карточке отсутствует поле " & CStr(item)
         If Len(Trim$(CStr(result(CStr(item))))) = 0 Then STF_Fail "Заполните поле " & CStr(item)
     Next item
-    dateText = result("DATE")
-    If Len(dateText) <> 10 Or Mid$(dateText, 5, 1) <> "-" Or Mid$(dateText, 8, 1) <> "-" Then STF_Fail "Дата: ГГГГ-ММ-ДД."
-    On Error GoTo BadDate
-    whenValue = DateSerial(CInt(Left$(dateText, 4)), CInt(Mid$(dateText, 6, 2)), CInt(Right$(dateText, 2)))
-    On Error GoTo 0
-    If Format$(whenValue, "yyyy-mm-dd") <> dateText Then STF_Fail "Некорректная календарная дата."
+    For Each item In Array("DATE", "INVOICE_DATE", "ACT_DATE")
+        If STF_Contains(keys, CStr(item)) Then
+            dateText = STF_NormalizeDate(CStr(result(CStr(item))), "Поле " & CStr(item))
+            result.Remove CStr(item)
+            result.Add dateText, CStr(item)
+        End If
+    Next item
     code = UCase$(CStr(result("CURRENCY")))
     raw = CStr(result("AMOUNT"))
     amount = STF_ParseMoney(raw, whole, cents)
@@ -91,8 +132,6 @@ Public Function STF_ReadFields(ByVal card As Document) As Collection
     result.Add keys & ",AMOUNT_WORDS", "STF_KEYS"
     Set STF_ReadFields = result
     Exit Function
-BadDate:
-    STF_Fail "Некорректная календарная дата."
 End Function
 
 Public Function STF_Selected(ByVal card As Document) As Collection
@@ -293,6 +332,7 @@ Public Sub STF_Build(Optional ByVal silent As Boolean = False)
         End If
     Next key
     STF_Unfilled output
+    output.Windows(1).Visible = True
     output.Activate
     If Not silent Then MsgBox "Договор, счёт и акт собраны в одном DOCX. Проверьте текст и оформление в Word, затем сохраните в библиотеку.", vbInformation, "License Builder"
     Exit Sub

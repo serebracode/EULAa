@@ -135,7 +135,7 @@ style=card.styles['Normal'];style.font.name='Times New Roman';style.font.size=Pt
 style.paragraph_format.space_after=Pt(3)
 title=card.add_paragraph('Карточка договора BYN','Title')
 for run in title.runs:run.font.name='Times New Roman';run.font.size=Pt(18);run.font.color.rgb=RGBColor(0,0,0)
-card.add_paragraph('Заполните пустые значения. Даты — ГГГГ-ММ-ДД. Комплект предназначен для одной позиции шрифтового комплекса и валюты BYN. Лицензиар указан по исходному договору. Подписи ставятся в собранном документе.')
+card.add_paragraph('Заполните пустые значения. Даты — например 2 декабря 2016 года. Также допустимы 02.12.2016 и 2016-12-02. Комплект предназначен для одной позиции шрифтового комплекса и валюты BYN. Лицензиар указан по исходному договору. Подписи ставятся в собранном документе.')
 fields=[
  ('NUMBER','Номер договора',''),('DATE','Дата договора',''),('CURRENCY','Валюта','BYN'),('AMOUNT','Общая сумма',''),
  ('LICENSOR','Лицензиар',LICENSOR),('LICENSEE','Лицензиат',''),('LICENSOR_REQUISITES','Реквизиты лицензиара',req),('LICENSEE_REQUISITES','Реквизиты лицензиата',''),
