@@ -385,3 +385,54 @@ on validBranch(value)
     end repeat
     return true
 end validBranch
+
+-- Native pickers run only when the user explicitly invokes an import/folder command.
+on pickerInitialFolder(initialPath)
+    if initialPath is "" then return missing value
+    try
+        set candidate to (POSIX file initialPath) as alias
+        if folder of (info for candidate) then return candidate
+    end try
+    return missing value
+end pickerInitialFolder
+
+on chooseDocxPath(promptText, initialFolder)
+    if initialFolder is missing value then
+        set chosen to choose file with prompt promptText of type {"org.openxmlformats.wordprocessingml.document", "docx"} multiple selections allowed false
+    else
+        set chosen to choose file with prompt promptText of type {"org.openxmlformats.wordprocessingml.document", "docx"} default location initialFolder multiple selections allowed false
+    end if
+    return POSIX path of chosen
+end chooseDocxPath
+
+on pickDocx(parameterText)
+    try
+        set parts to splitText(parameterText, tab)
+        set promptText to item 1 of parts
+        set initialPath to ""
+        if (count of parts) > 1 then set initialPath to item 2 of parts
+        set selectedPath to chooseDocxPath(promptText, pickerInitialFolder(initialPath))
+        set extensionText to ((current application's NSString's stringWithString:selectedPath)'s pathExtension()'s lowercaseString()) as text
+        if extensionText is not "docx" then error "Выберите документ в формате DOCX."
+        return selectedPath
+    on error messageText number errorNumber
+        if errorNumber is -128 then return ""
+        return "ERROR:" & messageText
+    end try
+end pickDocx
+
+on chooseLibraryFolderPath()
+    set chosen to choose folder with prompt "Папка локальной библиотеки License Builder"
+    return POSIX path of chosen
+end chooseLibraryFolderPath
+
+on pickLibraryFolder(ignored)
+    try
+        set selectedPath to chooseLibraryFolderPath()
+        if (length of selectedPath) > 1 and selectedPath ends with "/" then set selectedPath to text 1 thru -2 of selectedPath
+        return selectedPath
+    on error messageText number errorNumber
+        if errorNumber is -128 then return ""
+        return "ERROR:" & messageText
+    end try
+end pickLibraryFolder

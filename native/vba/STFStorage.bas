@@ -65,15 +65,48 @@ Public Function STF_Setting(ByVal key As String, Optional ByVal fallback As Stri
 End Function
 
 Public Sub STF_ChooseRoot()
+    Dim folder As String, probe As String, created As Boolean, message As String
+    On Error GoTo Failed
+#If Mac Then
+    folder = AppleScriptTask("STFSync.scpt", "pickLibraryFolder", "")
+    If Left$(folder, 6) = "ERROR:" Then STF_Fail Mid$(folder, 7)
+#Else
     Dim picker As Object
     Set picker = Application.FileDialog(4)
-    picker.Title = "Папка локальной библиотеки STF"
+    picker.Title = "Папка локальной библиотеки"
     If picker.Show <> -1 Then Exit Sub
-    SaveSetting "STF License Builder", "Library", "Root", picker.SelectedItems(1)
+    folder = picker.SelectedItems(1)
+#End If
+    If Len(folder) = 0 Then Exit Sub
+    ' Save the setting only after Word itself has confirmed write access.
+    probe = STF_Path(folder, "STF-access-" & STF_NewID() & ".tmp")
+    If STF_Exists(probe) Then STF_Fail "Имя проверочного файла занято. Повторите выбор папки."
+    STF_WriteText probe, "License Builder access check"
+    created = True
+    Kill probe
+    created = False
+    SaveSetting "STF License Builder", "Library", "Root", folder
     MsgBox "Папка выбрана. Существующие документы автоматически не перемещаются.", vbInformation, "License Builder"
+    Exit Sub
+Failed:
+    message = Err.Description
+    On Error Resume Next
+    If created Then Kill probe
+    On Error GoTo 0
+    STF_Fail "Папка библиотеки не изменена: " & message
 End Sub
 
 Public Function STF_PickDocx(ByVal title As String, Optional ByVal initial As String = "") As String
+#If Mac Then
+    Dim file As String, candidates As Variant
+    file = AppleScriptTask("STFSync.scpt", "pickDocx", title & vbTab & initial)
+    If Len(file) = 0 Then Exit Function
+    If Left$(file, 6) = "ERROR:" Then STF_Fail Mid$(file, 7)
+    If LCase$(Right$(file, 5)) <> ".docx" Then STF_Fail "Выберите документ в формате DOCX."
+    candidates = Array(file)
+    If Not GrantAccessToMultipleFiles(candidates) Then Exit Function
+    STF_PickDocx = file
+#Else
     Dim picker As Object
     Set picker = Application.FileDialog(3)
     picker.Title = title
@@ -82,6 +115,7 @@ Public Function STF_PickDocx(ByVal title As String, Optional ByVal initial As St
     picker.Filters.Add "Документ Word", "*.docx"
     If Len(initial) > 0 Then picker.InitialFileName = initial
     If picker.Show = -1 Then STF_PickDocx = picker.SelectedItems(1)
+#End If
 End Function
 
 Public Function STF_TextFile(ByVal path As String) As String
