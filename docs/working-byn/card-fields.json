@@ -40,13 +40,18 @@
     "default": ""
   },
   {
-    "key": "LICENSEE_REPRESENTATIVE",
-    "label": "Представитель лицензиата",
+    "key": "LICENSEE_PREAMBLE",
+    "label": "Лицензиат в преамбуле",
     "default": ""
   },
   {
-    "key": "LICENSEE_BASIS",
-    "label": "Основание полномочий",
+    "key": "LICENSEE_REPRESENTATIVE",
+    "label": "В лице (кого): директора …",
+    "default": ""
+  },
+  {
+    "key": "LICENSEE_AUTHORITY",
+    "label": "Полная фраза: действующего на основании Устава",
     "default": ""
   },
   {
@@ -61,7 +66,7 @@
   },
   {
     "key": "LICENSEE_SIGNATORY",
-    "label": "ФИО под подписью",
+    "label": "ФИО под подписью (без склонения)",
     "default": ""
   },
   {

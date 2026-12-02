@@ -14,6 +14,13 @@ osacompile -o "$stf_output/STFSync.scpt" "$stf_repo/native/macos/STFSync.applesc
 osacompile -o "$stf_output/Удалить STF.app" "$stf_repo/native/macos/Uninstall.applescript"
 stf_stage="$stf_output/pkg-root"
 stf_installer="$stf_output/pkg-scripts"
+# pkg-root contains generated staging only; never retain files removed from the product.
+"$stf_python" - "$stf_stage" <<'PY_STAGE'
+from pathlib import Path
+import shutil,sys
+stage=Path(sys.argv[1])
+if stage.exists():shutil.rmtree(stage)
+PY_STAGE
 mkdir -p "$stf_stage/Original legal documents" "$stf_installer"
 cp "$stf_output/STFLicenseBuilder.dotm" "$stf_output/STFSync.scpt" "$stf_stage/"
 cp "$stf_repo"/docs/STF*.docx "$stf_stage/Original legal documents/"
@@ -22,5 +29,5 @@ cp "$stf_repo"/docs/working-byn/*.docx "$stf_stage/Working BYN/"
 cp "$stf_repo/docs/working-byn/README.txt" "$stf_stage/Working BYN/README.txt"
 cp "$stf_repo/native/macos/postinstall" "$stf_installer/postinstall"
 chmod +x "$stf_installer/postinstall"
-pkgbuild --root "$stf_stage" --scripts "$stf_installer" --identifier com.serebracode.stflicensebuilder.word --version 2.1.3 --install-location '/Library/Application Support/STFLicenseBuilder' "$stf_output/STF-License-Builder-Word.pkg"
+pkgbuild --root "$stf_stage" --scripts "$stf_installer" --identifier com.serebracode.stflicensebuilder.word --version 2.2.0 --install-location '/Library/Application Support/STFLicenseBuilder' "$stf_output/STF-License-Builder-Word.pkg"
 echo "Built native Word template and macOS installer in $stf_output"

@@ -19,12 +19,16 @@ Public Sub AutoExec()
     On Error GoTo Done
     Set gSTFEvents = New CSTFEvents
     Set gSTFEvents.App = Word.Application
+    STF_RefreshTypes
+    STF_CollectFields
+    If Not gSTFRibbon Is Nothing Then gSTFRibbon.Invalidate
     If STF_Setting("autoSync") = "yes" Then STF_ScheduleSync
 Done:
 End Sub
 
 Public Sub AutoExit()
     gSTFScheduled = False
+    STF_EditorClose
     Set gSTFEvents = Nothing
 End Sub
 
@@ -32,8 +36,30 @@ Public Sub STF_OnAction(ByVal control As Object)
     On Error GoTo Failed
     If gSTFEvents Is Nothing Then AutoExec
     Select Case control.ID
-        Case "stfNew": STF_NewCard
-        Case "stfBuild": STF_Build
+        Case "stfNew": STF_EditorOpen
+        Case "stfBuild"
+            If STF_Get(ActiveDocument, "kind") = "card" Then STF_Build Else STF_EditorBuild
+        Case "stfConnectPack": STF_ConnectPack
+        Case "stfEditorBuildstfDataTab": STF_EditorBuild
+        Case "stfEditorBuildstfPartiesTab": STF_EditorBuild
+        Case "stfEditorBuildRights": STF_EditorBuild
+        Case "stfEditorCheckstfDataTab": STF_EditorCheck
+        Case "stfEditorCheckstfPartiesTab": STF_EditorCheck
+        Case "stfEditorNew": STF_EditorNew
+        Case "stfEditorImport": STF_EditorImport
+        Case "stfEditorExport": STF_EditorExport
+        Case "stfNewRight": STF_NewRight
+        Case "stfImportRight": STF_ImportModule
+        Case "stfRightsSummary": STF_RightsSummary
+        Case "stfRightsOrder": STF_RightsOrder
+        Case "stfEditorCheckRights": STF_EditorCheck
+        Case "stfCommonTemplate": STF_CommonTemplate
+        Case "stfCatalogueRefresh": STF_EditorOpen
+        Case "stfArchiveType": STF_SetTypeActive False
+        Case "stfActivateType": STF_SetTypeActive True
+        Case "stfTypeFields": STF_TypeFields
+        Case "stfRulesRight": STF_ModuleRules
+        Case "stfExtraField": STF_ExtraField
         Case "stfSave": STF_SaveLibrary ActiveDocument
         Case "stfLibrary": STF_Library
         Case "stfRoot": STF_ChooseRoot

@@ -6,6 +6,11 @@ Private gSyncDetail As String
 Private Sub STF_SetSyncState(ByVal caption As String, ByVal detail As String)
     gSyncCaption = caption
     gSyncDetail = detail
+    If Left$(caption, 11) <> "Выполняется" Then
+        SaveSetting "STF License Builder", "Sync", "lastCaption", caption
+        SaveSetting "STF License Builder", "Sync", "lastDetail", detail
+        SaveSetting "STF License Builder", "Sync", "lastAt", Format$(Now, "yyyy-mm-dd hh:nn")
+    End If
     STF_RefreshSyncState
 End Sub
 
@@ -14,6 +19,8 @@ Public Sub STF_SyncStateLabel(ByVal control As Object, ByRef returnedVal As Vari
         returnedVal = gSyncCaption
     ElseIf Len(STF_Setting("branch")) = 0 Then
         returnedVal = "Не настроен"
+    ElseIf Len(STF_Setting("lastCaption")) > 0 Then
+        returnedVal = "Последняя: " & STF_Setting("lastCaption")
     ElseIf STF_Setting("autoSync") = "yes" Then
         returnedVal = "Авто: ожидает"
     Else
@@ -24,6 +31,7 @@ End Sub
 Public Sub STF_ShowSyncState()
     Dim detail As String
     detail = gSyncDetail
+    If Len(detail) = 0 And Len(STF_Setting("lastDetail")) > 0 Then detail = STF_Setting("lastAt") & vbCr & STF_Setting("lastDetail")
     If Len(detail) = 0 Then detail = "В этом сеансе синхронизация ещё не выполнялась. Настройте подключение через меню GitHub. Статус не проверяет наличие токена или доступность сети заранее."
     MsgBox detail, vbInformation, "Состояние GitHub"
 End Sub
@@ -74,7 +82,7 @@ End Sub
 Private Sub STF_Manifest()
     Dim root As String, text As String, item As Variant, ids As New Collection, id As String, head As String, folder As String
     root = STF_Root()
-    For Each item In Array("contract", "invoice", "act")
+    For Each item In Array("contract", "invoice", "act", "contract-common")
         If STF_Exists(STF_Path(STF_Path(root, "templates"), CStr(item) & ".docx")) Then text = text & "templates" & vbTab & CStr(item) & vbTab & "templates/" & CStr(item) & ".docx" & vbLf
     Next item
     For Each item In STF_Files(STF_Path(root, "modules"))
@@ -175,6 +183,13 @@ Public Sub STF_SyncNow(Optional ByVal silent As Boolean = False)
     result = AppleScriptTask("STFSync.scpt", "syncLibrary", STF_Root() & vbTab & owner & vbTab & repo & vbTab & branch)
     If Left$(result, 6) = "ERROR:" Then STF_Fail Mid$(result, 7)
     STF_ApplyIncoming
+    On Error Resume Next
+    STF_RefreshTypes
+    STF_CollectFields
+    If Err.Number <> 0 Then result = result & vbCr & "Библиотека обновлена; проверьте поля типов и обновите форму: " & Err.Description
+    Err.Clear
+    On Error GoTo Failed
+    If Not gSTFRibbon Is Nothing Then gSTFRibbon.Invalidate
 #Else
     result = "GitHub-синхронизация этой версии доступна только на macOS."
 #End If
@@ -183,7 +198,11 @@ Public Sub STF_SyncNow(Optional ByVal silent As Boolean = False)
     If InStr(1, result, "конфликт", vbTextCompare) > 0 Then
         STF_SetSyncState "Есть конфликт", result
     Else
+#If Mac Then
         STF_SetSyncState "Готово " & Format$(Now, "hh:nn"), result
+#Else
+        STF_SetSyncState "Недоступно Windows", result
+#End If
     End If
     If Not silent Then MsgBox result, vbInformation, "Синхронизация STF"
     Exit Sub

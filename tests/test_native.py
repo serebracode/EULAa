@@ -166,7 +166,7 @@ class NativePackageTests(unittest.TestCase):
             self.assertFalse((ROOT/path).exists(), path)
         source = '\n'.join(p.read_text() for p in (ROOT/'native/vba').glob('*'))
         self.assertNotIn('localhost',source.lower())
-        self.assertNotIn('http://',source.lower())
+        self.assertNotIn('http://',source.lower().replace('http://schemas.microsoft.com/office/2009/07/customui',''))
         post = (ROOT/'native/macos/postinstall').read_text()
         self.assertNotIn('LaunchAgent',post.replace('launch agent',''))
         self.assertNotIn('defaults write',post)

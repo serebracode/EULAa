@@ -1,25 +1,35 @@
 {
-  "version": "2.1.1",
-  "native_tests": 23,
-  "working_template_tests": 2,
-  "sdk": "PASS for DOTM and four DOCX",
-  "renderer": "Bundled LibreOffice; not Microsoft Word",
-  "pages": {
-    "contract": 9,
-    "invoice": 1,
-    "act": 1,
-    "card": 1
+  "version": "2.2.0",
+  "automated_tests": {
+    "native": 23,
+    "pickers": 8,
+    "working_templates": 2,
+    "editor_and_common_template": 6,
+    "total": 39
   },
-  "contract_unchanged_render_pages": [
-    2,
-    3,
-    4,
-    5,
-    6,
-    7,
-    8
-  ],
-  "word_assembly": "NOT RUN; user acceptance required",
-  "scope": "BYN; one font-complex position; no modules selected; originals unchanged",
-  "amount_change": "Full amount with kopecks approved by user 2026-12-01"
+  "sdk": "PASS DOTM and five DOCX",
+  "renderer": "Bundled LibreOffice, not Microsoft Word",
+  "pages": {
+    "filled-act": 1,
+    "template-act": 1,
+    "template-contract": 7,
+    "template-contract-common": 7,
+    "filled-contract": 7,
+    "template-card": 1,
+    "template-invoice": 1,
+    "filled-invoice": 1
+  },
+  "word_runtime": "NOT RUN; includes UI, persistence, InsertFile and numbering",
+  "real_github": "NOT RUN; isolated mocked transport tests only",
+  "google": "NOT IMPLEMENTED; documented API route only",
+  "rights_database": "User populated; no types installed",
+  "scope": "Article-3 insertion, dynamic catalogue, fields, local state, sync status, typography; no legal review",
+  "originals": "Original legal DOCX unchanged",
+  "limits": {
+    "direct_checkboxes": 24,
+    "direct_extra_fields": 12,
+    "ribbon_field_characters": 1024,
+    "github_transport": "macOS only",
+    "card_state": "local only; backup/export available"
+  }
 }

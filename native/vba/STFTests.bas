@@ -82,6 +82,7 @@ Public Sub STF_RunTests()
     STF_ExpectHeadError ""
     STF_ExpectHeadError "revision-01" & vbLf & "revision-02"
     STF_ExpectHeadError "revision-01" & vbLf & vbLf
+    STF_EditorClose
     originalRoot = GetSetting("STF License Builder", "Library", "Root", "")
     stage = "Подготовка библиотеки: " & STF_ConfigRoot()
     root = STF_Root()
@@ -160,6 +161,7 @@ Public Sub STF_RunTests()
     stage = "Сборка договора, счёта и акта"
     STF_Build True
     Set doc = ActiveDocument
+    STF_Assert doc.Content.Font.Size = 11, "шрифт собранного документа 11 pt"
     STF_Assert doc.Windows(1).Visible, "окно собранного DOCX должно быть видно"
     STF_Assert doc.Sections.Count = 3, "договор, счёт и акт должны образовать три секции"
     STF_Assert InStr(doc.Content.Text, "TEST CONTRACT TEST-01") > 0, "номер договора"
@@ -175,6 +177,39 @@ Public Sub STF_RunTests()
     STF_Assert doc.Paragraphs(2).Range.ListFormat.ListString = "1.1.", "номер пункта"
     doc.Close wdDoNotSaveChanges: Set doc = Nothing
     card.Close wdDoNotSaveChanges: Set card = Nothing
+    stage = "Встроенная карточка: сохранение и восстановление"
+    Set card = STF_EditorCard()
+    STF_EditorPut "NUMBER", "EDITOR-PERSIST"
+    STF_EditorPut "LICENSEE", "TEST COMPANY"
+    STF_EditorPut "LICENSEE_AUTHORITY", "действующей на основании доверенности"
+    STF_EditorClose
+    Set card = STF_EditorCard()
+    STF_Assert InStr(card.Content.Text, "EDITOR-PERSIST") > 0, "восстановление данных формы"
+    STF_Assert InStr(card.Content.Text, "действующей на основании доверенности") > 0, "полная фраза основания сохранена"
+    stage = "Пользовательские типы статьи 3 и поля"
+    STF_TestFixture STF_Path(STF_Path(root, "modules"), "m3.docx"), "TYPE ONE {{DOMAIN}}", "m3"
+    STF_TestFixture STF_Path(STF_Path(root, "modules"), "m4.docx"), "TYPE TWO", "m4"
+    STF_TestFixture STF_Path(STF_Path(root, "templates"), "contract-common.docx"), "COMMON {{LICENSE_SCOPE}}" & vbCr & "{{MODULES}}"
+    STF_RefreshTypes
+    For i = 2 To card.Tables(2).Rows.Count
+        head = STF_Cell(card.Tables(2).Cell(i, 1))
+        If head = "m3" Or head = "m4" Then card.Tables(2).Cell(i, 3).Range.Text = "ДА"
+    Next i
+    Set selected = STF_Selected(card)
+    STF_Assert selected.Count = 2, "несколько пользовательских типов выбираются вместе"
+    STF_CollectFields
+    STF_Assert InStr(card.Content.Text, "DOMAIN") > 0, "поле из выбранного типа добавлено автоматически"
+    STF_EditorPut "DOMAIN", "example.invalid"
+    STF_EditorPut "AMOUNT", "1.01"
+    STF_EditorPut "LICENSEE_REQUISITES", "TEST BANK"
+    STF_BuildCard card, True
+    Set doc = ActiveDocument
+    STF_Assert InStr(doc.Content.Text, "TYPE ONE example.invalid") > 0, "первый пользовательский блок и его поле"
+    STF_Assert InStr(doc.Content.Text, "TYPE TWO") > 0, "второй пользовательский блок"
+    STF_Assert doc.Content.Font.Size = 11, "единый размер шрифта пользовательской сборки"
+    doc.Close wdDoNotSaveChanges: Set doc = Nothing
+    STF_EditorClose
+    Set card = Nothing
     SaveSetting "STF License Builder", "Library", "Root", originalRoot
     MsgBox "Самопроверка пройдена. Проверены суммы, подстановка полей, коды, сохранение редакций и отказ при конфликте. Проверены также связи модулей, сборка трёх секций и нумерация. Тестовые DOCX оставлены в " & testRoot & vbCr & "Проверьте отдельно реальную сборку договора, счёта и акта, нумерацию и GitHub.", vbInformation, "License Builder"
     Exit Sub
@@ -185,6 +220,7 @@ Failed:
     On Error Resume Next
     If Not doc Is Nothing Then doc.Close wdDoNotSaveChanges
     If Not card Is Nothing Then card.Close wdDoNotSaveChanges
+    STF_EditorClose
     If Len(testRoot) > 0 Then SaveSetting "STF License Builder", "Library", "Root", originalRoot
     On Error GoTo 0
     MsgBox "Самопроверка не пройдена." & vbCr & "Этап: " & stage & vbCr & "Ошибка " & CStr(failureNumber) & ": " & errorText, vbExclamation, "License Builder"

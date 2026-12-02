@@ -1,7 +1,10 @@
 Option Explicit
 
 Public Function STF_OpenReadOnly(ByVal file As String) As Document
-    Dim previous As Long, message As String
+    Dim previous As Long, message As String, opened As Document
+    For Each opened In Documents
+        If opened.FullName = file And Not opened.Saved Then STF_Fail "Сохраните изменения в открытом DOCX перед сборкой: " & file
+    Next opened
     previous = Application.AutomationSecurity
     On Error GoTo Failed
     Application.AutomationSecurity = 3
@@ -122,6 +125,19 @@ Public Function STF_ReadFields(ByVal card As Document) As Collection
             result.Add dateText, CStr(item)
         End If
     Next item
+    ' Old DOCX cards supplied only the noun after the fixed authority phrase.
+    If Not STF_Contains(keys, "LICENSEE_PREAMBLE") Then
+        result.Add CStr(result("LICENSEE")), "LICENSEE_PREAMBLE"
+        keys = keys & ",LICENSEE_PREAMBLE"
+    ElseIf Len(Trim$(CStr(result("LICENSEE_PREAMBLE")))) = 0 Then
+        result.Remove "LICENSEE_PREAMBLE": result.Add CStr(result("LICENSEE")), "LICENSEE_PREAMBLE"
+    End If
+    If Not STF_Contains(keys, "LICENSEE_AUTHORITY") And STF_Contains(keys, "LICENSEE_BASIS") Then
+        raw = CStr(result("LICENSEE_BASIS"))
+        If Len(raw) > 0 And InStr(1, raw, "действующ", vbTextCompare) <> 1 Then raw = "действующего на основании " & raw
+        result.Add raw, "LICENSEE_AUTHORITY"
+        keys = keys & ",LICENSEE_AUTHORITY"
+    End If
     code = UCase$(CStr(result("CURRENCY")))
     raw = CStr(result("AMOUNT"))
     amount = STF_ParseMoney(raw, whole, cents)
@@ -172,6 +188,7 @@ Public Sub STF_ValidateModules(ByVal selected As Collection)
         If Not STF_Exists(file) Then STF_Fail "Не найден модуль " & CStr(item)
         Set source = STF_OpenReadOnly(file)
         If Trim$(STF_Get(source, "module.id")) <> CStr(item) Then errorText = "Код внутри модуля не совпадает с именем файла: " & CStr(item)
+        If Trim$(STF_Get(source, "module.active", "yes")) = "no" Then errorText = "Тип убран из активного портфеля: " & CStr(item)
         required = Trim$(STF_Get(source, "module.requires"))
         excluded = Trim$(STF_Get(source, "module.excludes"))
         If Len(Trim$(Replace(source.Content.Text, vbCr, ""))) = 0 Then errorText = "Пустой модуль " & CStr(item)
@@ -260,13 +277,14 @@ Public Function STF_TemplateIssue(ByVal text As String, ByVal values As Collecti
     Loop
 End Function
 
-Private Sub STF_ValidateTemplates(ByVal values As Collection)
+Public Sub STF_ValidateTemplates(ByVal values As Collection, Optional ByVal chosenContract As String = "")
     Dim contract As String, invoice As String, act As String, root As String
     Dim item As Variant, source As Document, errorText As String
     root = STF_Root()
     contract = STF_Path(STF_Path(root, "templates"), "contract.docx")
     invoice = STF_Path(STF_Path(root, "templates"), "invoice.docx")
     act = STF_Path(STF_Path(root, "templates"), "act.docx")
+    If Len(chosenContract) > 0 Then contract = chosenContract
     For Each item In Array(contract, invoice, act)
         If Not STF_Exists(CStr(item)) Then STF_Fail "Импортируйте согласованный шаблон " & CStr(item)
         Set source = STF_OpenReadOnly(CStr(item))
@@ -281,17 +299,23 @@ Private Sub STF_ValidateTemplates(ByVal values As Collection)
 End Sub
 
 Public Sub STF_Build(Optional ByVal silent As Boolean = False)
-    Dim card As Document, output As Document, values As Collection, selected As Collection
+    STF_BuildCard ActiveDocument, silent
+End Sub
+
+Public Sub STF_BuildCard(ByVal card As Document, Optional ByVal silent As Boolean = False)
+    Dim output As Document, values As Collection, selected As Collection
     Dim contract As String, invoice As String, act As String, draft As String, marker As Range, at As Long, before As Long
     Dim item As Variant, key As Variant, keys As String, file As String, source As Document, errorText As String
-    Set card = ActiveDocument
     Set values = STF_ReadFields(card)
     Set selected = STF_Selected(card)
     STF_ValidateModules selected
     contract = STF_Path(STF_Path(STF_Root(), "templates"), "contract.docx")
     invoice = STF_Path(STF_Path(STF_Root(), "templates"), "invoice.docx")
     act = STF_Path(STF_Path(STF_Root(), "templates"), "act.docx")
-    STF_ValidateTemplates values
+    contract = STF_ProfileContract(card)
+    STF_ApplyProfileFields card, values
+    STF_ValidateModuleFields selected, values
+    STF_ValidateTemplates values, contract
     STF_Mkdir STF_Path(STF_Root(), "drafts")
     draft = STF_Path(STF_Path(STF_Root(), "drafts"), STF_NewID() & ".docx")
     Set output = STF_OpenReadOnly(contract)
@@ -310,6 +334,9 @@ Public Sub STF_Build(Optional ByVal silent As Boolean = False)
             Set marker = output.Range(at, at)
             before = output.Content.End
             marker.InsertFile FileName:=STF_Path(STF_Path(STF_Root(), "modules"), CStr(item) & ".docx")
+            If STF_Get(card, "assembly.article3", "no") = "yes" Then
+                STF_MarkInsertedRights output.Range(at, at + output.Content.End - before)
+            End If
             at = at + output.Content.End - before
         Next item
     ElseIf selected.Count > 0 Then
@@ -332,6 +359,8 @@ Public Sub STF_Build(Optional ByVal silent As Boolean = False)
         End If
     Next key
     STF_Unfilled output
+    STF_FormatOutput output
+    output.Save
     output.Windows(1).Visible = True
     output.Activate
     If Not silent Then MsgBox "Договор, счёт и акт собраны в одном DOCX. Проверьте текст и оформление в Word, затем сохраните в библиотеку.", vbInformation, "License Builder"
@@ -349,7 +378,9 @@ Public Sub STF_CheckActive()
         Set values = STF_ReadFields(ActiveDocument)
         Set selected = STF_Selected(ActiveDocument)
         STF_ValidateModules selected
-        STF_ValidateTemplates values
+        STF_ValidateModuleFields selected, values
+        STF_ApplyProfileFields ActiveDocument, values
+        STF_ValidateTemplates values, STF_ProfileContract(ActiveDocument)
     Else
         STF_Unfilled ActiveDocument
     End If
@@ -385,6 +416,8 @@ Public Sub STF_NumberDocument(ByVal doc As Document)
             If i = 1 Then .NumberFormat = "%1."
             If i = 2 Then .NumberFormat = "%1.%2."
             If i = 3 Then .NumberFormat = "%1.%2.%3."
+            .Font.Name = "Times New Roman"
+            .Font.Size = 11
             .StartAt = 1
             .ResetOnHigher = i - 1
             .LinkedStyle = name
@@ -401,5 +434,30 @@ Public Sub STF_NumberDocument(ByVal doc As Document)
                 Exit For
             End If
         Next i
+    Next p
+End Sub
+
+Public Sub STF_ValidateModuleFields(ByVal selected As Collection, ByVal values As Collection)
+    Dim item As Variant, source As Document, issue As String
+    For Each item In selected
+        Set source = STF_OpenReadOnly(STF_Path(STF_Path(STF_Root(), "modules"), CStr(item) & ".docx"))
+        issue = STF_TemplateIssue(source.Content.Text, values)
+        source.Close wdDoNotSaveChanges
+        If Len(issue) > 0 Then STF_Fail CStr(item) & ": " & issue
+    Next item
+End Sub
+
+Public Sub STF_MarkInsertedRights(ByVal target As Range)
+    Dim p As Paragraph, style As Style
+    On Error Resume Next
+    Set style = target.Document.Styles("STF Level 2")
+    On Error GoTo 0
+    If style Is Nothing Then Set style = target.Document.Styles.Add(Name:="STF Level 2", Type:=wdStyleTypeParagraph)
+    For Each p In target.Paragraphs
+        If p.Range.Start >= target.Start And p.Range.Start < target.End Then
+            If Not p.Range.Information(wdWithInTable) Then
+                If Len(Trim$(Replace(p.Range.Text, vbCr, ""))) > 0 And CStr(p.Style) <> "STF Level 3" Then p.Style = "STF Level 2"
+            End If
+        End If
     Next p
 End Sub

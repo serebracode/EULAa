@@ -320,6 +320,8 @@ Public Sub STF_ImportModule()
     STF_Set doc, "module.title", id
     STF_Set doc, "managed", "no"
     STF_ModuleRules
+    STF_RefreshTypes
+    If Not gSTFRibbon Is Nothing Then gSTFRibbon.Invalidate
 End Sub
 
 Public Sub STF_ModuleRules()

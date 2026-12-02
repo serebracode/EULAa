@@ -10,7 +10,7 @@ N={'w':'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
 def read(path):
     with zipfile.ZipFile(path) as z:return {n:z.read(n) for n in z.namelist()}
 def paragraphs(xml):return E.fromstring(xml).xpath('//w:p',namespaces=N)
-def text(p):return ''.join((v.text or '') if v.tag=='{%s}t'%N['w'] else ('\t' if v.tag=='{%s}tab'%N['w'] and v.getparent().tag=='{%s}r'%N['w'] else '') for v in p.iter())
+def text(p):return ''.join(p.xpath('.//w:t/text()',namespaces=N))
 class WorkingTemplates(unittest.TestCase):
  def test_only_declared_slots_change_and_opaque_parts_remain(self):
     binding=json.loads((PACK/'bindings.json').read_text())
@@ -29,12 +29,16 @@ class WorkingTemplates(unittest.TestCase):
      inserts={'invoice':{13:'{{FONT_NAME}}',14:'{{FONT_FEATURES}}',15:'{{AMOUNT}}',25:'{{AMOUNT}}'},'act':{15:'{{FONT_NAME}}',16:'{{FONT_FEATURES}}',17:'{{AMOUNT}}',27:'{{AMOUNT}}'}}
      for i,value in inserts.get(role,{}).items():self.assertEqual(expected[i],'');expected[i]=value
      self.assertEqual(expected,[text(p) for p in b])
-     for index,(old,new) in enumerate(zip(a,b)):
-      if (role!='contract' and index==3) or (role=='contract' and index in [125,134]):
-       self.assertEqual([E.tostring(v) for v in old.xpath('./w:r/w:rPr',namespaces=N)],[E.tostring(v) for v in new.xpath('./w:r/w:rPr',namespaces=N)])
-       continue
-      self.assertEqual([E.tostring(v) for v in old.xpath('./w:pPr|./w:r/w:rPr',namespaces=N)],[E.tostring(v) for v in new.xpath('./w:pPr|./w:r/w:rPr',namespaces=N)])
-     self.assertEqual([E.tostring(v) for v in E.fromstring(original['word/document.xml']).xpath('//w:sectPr|//w:tblPr|//w:tblGrid',namespaces=N)],[E.tostring(v) for v in E.fromstring(current['word/document.xml']).xpath('//w:sectPr|//w:tblPr|//w:tblGrid',namespaces=N)])
+     # Formatting is deliberately normalized in 2.2 (11pt, tables, city/date).
+     # Text comparisons above still cover EVERY paragraph, including all legal clauses.
+     root=E.fromstring(current['word/document.xml'])
+     for prop in root.xpath('//w:r/w:rPr/w:sz',namespaces=N):self.assertEqual(prop.get('{%s}val'%N['w']),'22')
+     for paragraph in root.xpath('//w:tbl//w:p',namespaces=N):
+      ind=paragraph.find('w:pPr/w:ind',N)
+      self.assertEqual(ind.get('{%s}firstLine'%N['w']),'0')
+     city=root.xpath('//w:p',namespaces=N)[4 if role.startswith('contract') else 3]
+     self.assertEqual(city.xpath('count(.//w:r/w:tab)',namespaces=N),1)
+     self.assertEqual(city.find('w:pPr/w:tabs/w:tab',N).get('{%s}val'%N['w']),'right')
  def test_card_covers_all_fields_and_pack_is_byn(self):
     fields=json.loads((PACK/'card-fields.json').read_text());codes={f['key'] for f in fields}|{'AMOUNT_WORDS'}
     self.assertEqual(len(fields),len({f['key'] for f in fields}))
@@ -47,7 +51,7 @@ class WorkingTemplates(unittest.TestCase):
      self.assertEqual(values['STF.currency'],'BYN')
      self.assertTrue(values['STF.fixedLicensor'])
      self.assertNotIn('word/vbaProject.bin',parts)
-     if role!='contract':self.assertIn('{{AMOUNT}} ({{AMOUNT_WORDS}})',t);self.assertNotIn(') белорусских рублей',t)
+     if not role.startswith('contract'):self.assertIn('{{AMOUNT}} ({{AMOUNT_WORDS}})',t);self.assertNotIn(') белорусских рублей',t)
     card=read(PACK/'card.docx');root=E.fromstring(card['word/document.xml']);tables=root.xpath('//w:tbl',namespaces=N)
     self.assertEqual(len(tables),2)
     self.assertEqual(len(tables[0].xpath('./w:tr',namespaces=N)),len(fields)+1)
