@@ -209,6 +209,7 @@ Public Sub STF_RunTests()
     STF_Assert doc.Content.Font.Size = 11, "единый размер шрифта пользовательской сборки"
     doc.Close wdDoNotSaveChanges: Set doc = Nothing
     stage = "Загрузка вертикальной формы и динамических полей"
+    STF_Assert STF_UnhexText(STF_HexText("Беларусь" & vbCr & "BYN" & vbTab & "RUB")) = "Беларусь" & vbCr & "BYN" & vbTab & "RUB", "обмен нативного окна"
     Load LicenseBuilderForm
     LicenseBuilderForm.RefreshEditor
     LicenseBuilderForm.VerifyPages

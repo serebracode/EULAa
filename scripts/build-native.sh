@@ -15,6 +15,8 @@ done
 (cd "$stf_repo/native" && "$stf_dotnet" "$stf_output/compiler/vbamc.dll" "${stf_modules[@]}" -d "$stf_repo/native/vba/ThisDocument.cls" "${stf_classes[@]}" --form "$stf_repo/native/forms/LicenseBuilderForm.frm" -n STFLicenseBuilder --company SerebroCode -f STFLicenseBuilder.docm -o "$stf_output")
 "$stf_python" "$stf_repo/scripts/package-native.py" "$stf_output/STFLicenseBuilder.docm" "$stf_output/STFLicenseBuilder.dotm"
 osacompile -o "$stf_output/STFSync.scpt" "$stf_repo/native/macos/STFSync.applescript"
+osacompile -o "$stf_output/STFNativeUI.scpt" "$stf_repo/native/macos/STFNativeUI.applescript"
+"$stf_repo/native/macos-ui/build.sh" "$stf_output/License Builder UI.app"
 osacompile -o "$stf_output/Открыть License Builder.app" "$stf_repo/native/macos/OpenLicenseBuilder.applescript"
 "$stf_python" - "$stf_output/Открыть License Builder.app/Contents/Info.plist" <<'PY_LAUNCHER'
 import plistlib,sys
@@ -36,7 +38,8 @@ stage=Path(sys.argv[1])
 if stage.exists():shutil.rmtree(stage)
 PY_STAGE
 mkdir -p "$stf_stage/Original legal documents" "$stf_installer"
-cp "$stf_output/STFLicenseBuilder.dotm" "$stf_output/STFSync.scpt" "$stf_stage/"
+cp "$stf_output/STFLicenseBuilder.dotm" "$stf_output/STFSync.scpt" "$stf_output/STFNativeUI.scpt" "$stf_stage/"
+/usr/bin/ditto "$stf_output/License Builder UI.app" "$stf_stage/License Builder UI.app"
 /usr/bin/ditto "$stf_output/Открыть License Builder.app" "$stf_stage/Открыть License Builder.app"
 cp "$stf_repo"/docs/STF*.docx "$stf_stage/Original legal documents/"
 mkdir -p "$stf_stage/Working BYN"
@@ -52,5 +55,5 @@ p=Path(sys.argv[1]);data=plistlib.loads(p.read_bytes())
 for component in data:component['BundleIsRelocatable']=False
 p.write_bytes(plistlib.dumps(data))
 PY_COMPONENTS
-pkgbuild --root "$stf_stage" --component-plist "$stf_output/components.plist" --scripts "$stf_installer" --identifier com.serebracode.stflicensebuilder.word --version 2.4.0 --install-location '/Library/Application Support/STFLicenseBuilder' "$stf_output/STF-License-Builder-Word.pkg"
+pkgbuild --root "$stf_stage" --component-plist "$stf_output/components.plist" --scripts "$stf_installer" --identifier com.serebracode.stflicensebuilder.word --version 2.5.0 --install-location '/Library/Application Support/STFLicenseBuilder' "$stf_output/STF-License-Builder-Word.pkg"
 echo "Built native Word template and macOS installer in $stf_output"

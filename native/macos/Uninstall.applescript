@@ -8,6 +8,7 @@ set startupFiles to {startupBase & "User Content/Startup/Word/STFLicenseBuilder.
 set scriptFile to userHome & "Library/Application Scripts/com.microsoft.Word/STFSync.scpt"
 set managerObject to current application's NSFileManager's defaultManager()
 set end of startupFiles to scriptFile
+set end of startupFiles to userHome & "Library/Application Scripts/com.microsoft.Word/STFNativeUI.scpt"
 repeat with filePath in startupFiles
     set existsValue to managerObject's fileExistsAtPath:filePath
     if existsValue as boolean then

@@ -3,6 +3,7 @@ Option Explicit
 Private mCard As Document
 Private mRoot As String
 Private mRequired As String
+Private mTemplateRequired As String
 
 Public Function STF_EditorCard() As Document
     Dim root As String, path As String, source As Document, table As Table, opened As Document
@@ -713,6 +714,7 @@ Private Sub STF_CollectSource(ByVal source As Document, ByVal card As Document)
         If finish = 0 Then STF_Fail "Незакрытая переменная в " & source.Name
         key = UCase$(Mid$(text, at + 2, finish - at - 2))
         If Not STF_ValidID(key) Then STF_Fail "Некорректная переменная: " & key
+        If key = "STF_KEYS" Then STF_Fail "Имя STF_KEYS зарезервировано; измените код переменной в шаблоне."
         If key <> "MODULES" And key <> "LICENSE_SCOPE" And key <> "AMOUNT_WORDS" Then
             If Not STF_Contains(mRequired, key) Then mRequired = mRequired & "," & key
             found = False
@@ -738,6 +740,7 @@ Public Sub STF_CollectFields()
     Dim card As Document, source As Document, chosen As Collection, item As Variant, file As String, message As String
     Set card = STF_EditorCard()
     mRequired = "NUMBER,DATE,CURRENCY,AMOUNT,LICENSOR,LICENSEE,LICENSOR_REQUISITES,LICENSEE_REQUISITES"
+    mTemplateRequired = mRequired
     On Error GoTo Failed
     For Each item In Array("contract-common", "invoice", "act")
         file = STF_Path(STF_Path(STF_Root(), "templates"), CStr(item) & ".docx")
@@ -747,6 +750,7 @@ Public Sub STF_CollectFields()
             source.Close wdDoNotSaveChanges: Set source = Nothing
         End If
     Next item
+    mTemplateRequired = mRequired
     Set chosen = STF_Selected(card)
     For Each item In chosen
         file = STF_Path(STF_Path(STF_Root(), "modules"), CStr(item) & ".docx")
@@ -810,3 +814,75 @@ Public Sub STF_FormNewCard()
     STF_RefreshTypes
     STF_CollectFields
 End Sub
+
+Public Function STF_NativeRequest(ByVal message As String, ByVal view As Long, ByRef nonce As String) As String
+    Dim card As Document, source As Document, row As Long, id As String, text As String, records As String
+    Dim active As String, selected As String, keys As String, key As String, at As Long, finish As Long
+    Dim state As Variant, caption As String, issue As String
+    On Error GoTo Failed
+    STF_NativeTryCollect message
+    Set card = STF_EditorCard()
+    For row = 2 To card.Tables(2).Rows.Count
+        id = STF_Cell(card.Tables(2).Cell(row, 1)): active = "0": selected = "0": keys = ""
+        If STF_Get(card, "type.active." & id, "no") <> "no" Then
+            active = "1"
+            keys = STF_NativeTypeKeys(id, card, message)
+        End If
+        If UCase$(STF_Cell(card.Tables(2).Cell(row, 3))) = "ДА" Then selected = "1"
+        records = records & "T" & vbTab & id & vbTab & STF_HexText(STF_Cell(card.Tables(2).Cell(row, 2))) & vbTab & active & vbTab & selected & vbTab & STF_HexText(keys) & vbLf
+    Next row
+    card.Save
+    STF_NativeTryCollect message
+    nonce = STF_NewID()
+    STFSync.STF_SyncStateLabel Nothing, state
+    text = "LB1" & vbLf & "N" & vbTab & nonce & vbLf & "M" & vbTab & STF_HexText(message) & vbLf
+    text = text & "S" & vbTab & STF_HexText(CStr(state)) & vbLf & "V" & vbTab & CStr(view) & vbLf
+    text = text & "B" & vbTab & STF_HexText(mTemplateRequired) & vbLf & records
+    For row = 2 To card.Tables(1).Rows.Count
+        key = STF_Cell(card.Tables(1).Cell(row, 3))
+        caption = STF_Cell(card.Tables(1).Cell(row, 1))
+        If key = "LICENSEE_BASIS" Then caption = "Основание полномочий (прежний шаблон)"
+        text = text & "F" & vbTab & key & vbTab & STF_HexText(caption) & vbTab & STF_HexText(STF_Cell(card.Tables(1).Cell(row, 2))) & vbLf
+    Next row
+    STF_NativeRequest = text
+    Exit Function
+Failed:
+    issue = Err.Description
+    If Not source Is Nothing Then source.Close wdDoNotSaveChanges
+    STF_Fail issue
+End Function
+
+Private Sub STF_NativeTryCollect(ByRef issue As String)
+    On Error GoTo Failed
+    STF_CollectFields
+    Exit Sub
+Failed:
+    If InStr(issue, Err.Description) = 0 Then issue = issue & vbCr & Err.Description
+End Sub
+
+Private Function STF_NativeTypeKeys(ByVal id As String, ByVal card As Document, ByRef issue As String) As String
+    Dim source As Document, text As String, at As Long, finish As Long, key As String, keys As String, message As String
+    On Error GoTo Failed
+    Set source = STF_OpenReadOnly(STF_Path(STF_Path(STF_Root(), "modules"), id & ".docx"))
+    STF_CollectSource source, card
+    text = source.Content.Text: at = InStr(text, "{{")
+    Do While at > 0
+        finish = InStr(at + 2, text, "}}")
+        If finish = 0 Then STF_Fail "Незакрытая переменная в типе " & id
+        key = UCase$(Mid$(text, at + 2, finish - at - 2))
+        If Not STF_ValidID(key) Then STF_Fail "Некорректная переменная в типе " & id
+        If key <> "MODULES" And key <> "LICENSE_SCOPE" And key <> "AMOUNT_WORDS" Then
+            If Not STF_Contains(keys, key) Then keys = keys & "," & key
+        End If
+        at = InStr(finish + 2, text, "{{")
+    Loop
+    source.Close wdDoNotSaveChanges: Set source = Nothing
+    STF_NativeTypeKeys = keys
+    Exit Function
+Failed:
+    message = Err.Description
+    On Error Resume Next
+    If Not source Is Nothing Then source.Close wdDoNotSaveChanges
+    On Error GoTo 0
+    If InStr(issue, message) = 0 Then issue = issue & vbCr & "Тип " & id & ": " & message
+End Function

@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-# One-time installation only. No server, launch agent, service or running companion app.
+# One-time installation only. No server, launch agent or login item. Native UI runs only while opened from Word.
 stf_user=$(/usr/bin/stat -f '%Su' /dev/console)
 case "$stf_user" in root|loginwindow|"") echo 'Install while signed in to the target macOS account.' >&2; exit 1;; esac
 stf_home=$(/usr/bin/dscl . -read "/Users/$stf_user" NFSHomeDirectory | /usr/bin/sed 's/^NFSHomeDirectory: //')
@@ -20,7 +20,8 @@ if [ -f "$stf_startup/STFLicenseBuilder.dotm" ]; then
 fi
 /bin/cp "$stf_payload/STFLicenseBuilder.dotm" "$stf_startup/STFLicenseBuilder.dotm"
 /bin/cp "$stf_payload/STFSync.scpt" "$stf_scripts/STFSync.scpt"
-/usr/sbin/chown "$stf_user:$stf_group" "$stf_startup" "$stf_scripts" "$stf_backup" "$stf_startup/STFLicenseBuilder.dotm" "$stf_scripts/STFSync.scpt"
-/bin/chmod 644 "$stf_startup/STFLicenseBuilder.dotm" "$stf_scripts/STFSync.scpt"
+/bin/cp "$stf_payload/STFNativeUI.scpt" "$stf_scripts/STFNativeUI.scpt"
+/usr/sbin/chown "$stf_user:$stf_group" "$stf_startup" "$stf_scripts" "$stf_backup" "$stf_startup/STFLicenseBuilder.dotm" "$stf_scripts/STFSync.scpt" "$stf_scripts/STFNativeUI.scpt"
+/bin/chmod 644 "$stf_startup/STFLicenseBuilder.dotm" "$stf_scripts/STFSync.scpt" "$stf_scripts/STFNativeUI.scpt"
 # Macro trust remains under the user's control. No security preferences are changed.
 exit 0

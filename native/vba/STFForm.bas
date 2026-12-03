@@ -1,6 +1,14 @@
 Option Explicit
 
 Public Sub STF_OpenForm()
+#If Mac Then
+    STF_OpenNative
+#Else
+    STF_OpenVBAForm
+#End If
+End Sub
+
+Public Sub STF_OpenVBAForm()
     Dim action As String, id As String, message As String, number As Long
     On Error GoTo Failed
     STF_RefreshTypes
