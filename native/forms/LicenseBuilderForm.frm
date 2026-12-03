@@ -15,7 +15,14 @@ Private mDrawing As Boolean
 Private mView As String
 Private mPages As Collection
 Private mPage As Long
-Private mPagePicker As MSForms.ComboBox
+Private mSection As Long
+Private mClose As MSForms.CommandButton
+Private mNew As MSForms.CommandButton
+Private mLibrary As MSForms.CommandButton
+Private mSync As MSForms.CommandButton
+Private mTabs As Collection
+Private mCapacity As Single
+Private mChrome As Single
 Private mBack As MSForms.CommandButton
 Private mNext As MSForms.CommandButton
 Private mPageLabel As MSForms.Label
@@ -29,17 +36,17 @@ Private Function Add(ByVal parent As Object, ByVal kind As String, ByVal key As 
     Add.Tag = key
     On Error Resume Next
     Add.Font.Name = Me.Font.Name
-    Add.Font.Size = 14
+    Add.Font.Size = 13
     Add.ForeColor = RGB(30, 37, 48)
     Add.BackColor = vbWhite
     On Error GoTo 0
 End Function
 
-Private Function MakeLabel(ByVal parent As Object, ByVal text As String, ByVal x As Single, ByVal y As Single, ByVal width As Single, Optional ByVal size As Single = 13, Optional ByVal bold As Boolean = False) As MSForms.Label
+Private Function MakeLabel(ByVal parent As Object, ByVal text As String, ByVal x As Single, ByVal y As Single, ByVal width As Single, Optional ByVal size As Single = 12, Optional ByVal bold As Boolean = False) As MSForms.Label
     Dim control As MSForms.Label
     Set control = Add(parent, "Label", "")
     control.Caption = text
-    control.Left = x: control.Top = y: control.Width = width: control.Height = 26
+    control.Left = x: control.Top = y: control.Width = width: control.Height = 22
     control.Font.Size = size: control.Font.Bold = bold
     control.BackStyle = 0
     Set MakeLabel = control
@@ -49,7 +56,7 @@ Private Function MakeButton(ByVal parent As Object, ByVal text As String, ByVal 
     Dim control As MSForms.CommandButton, handler As CSTFFormEvent
     Set control = Add(parent, "CommandButton", key)
     control.Caption = text
-    control.Left = x: control.Top = y: control.Width = width: control.Height = 34
+    control.Left = x: control.Top = y: control.Width = width: control.Height = 28
     control.TakeFocusOnClick = True
     Select Case key
         Case "editor": control.TabIndex = 0
@@ -79,59 +86,110 @@ Private Function MakeButton(ByVal parent As Object, ByVal text As String, ByVal 
 End Function
 
 Private Sub UserForm_Initialize()
-    Dim usable As Single, bottom As Single, handler As CSTFFormEvent
+    Dim usable As Single, i As Long, width As Single, titles As Variant, button As MSForms.CommandButton
     Me.Caption = "License Builder"
-    Me.Width = 520: Me.Height = 600
-    ' Word exposes usable screen dimensions in points, as does MSForms.
+    Me.Width = 560: Me.Height = 500
     On Error Resume Next
     usable = Application.UsableHeight
     If usable > 0 And usable - 32 < Me.Height Then Me.Height = usable - 32
     usable = Application.UsableWidth
     If usable > 0 And usable - 32 < Me.Width Then Me.Width = usable - 32
     On Error GoTo 0
-    If Me.Width < 500 Or Me.Height < 500 Then STF_Fail "Для формы недостаточно места на экране. Уменьшите системный масштаб или используйте экран с большей рабочей областью."
-    Me.StartUpPosition = 1
-    Me.BackColor = vbWhite
+    If Me.Width < 480 Or Me.Height < 430 Then STF_Fail "Недостаточно рабочей области экрана. Уменьшите системное увеличение."
+    Me.StartUpPosition = 1: Me.BackColor = vbWhite
 #If Mac Then
     Me.Font.Name = "Helvetica Neue"
 #Else
     Me.Font.Name = "Segoe UI"
 #End If
-    Me.Font.Size = 14
-    Set mButtons = New Collection
-    Set mChoices = New Collection
-    Set mInputs = New Collection
+    Me.Font.Size = 13
+    Set mButtons = New Collection: Set mChoices = New Collection: Set mInputs = New Collection
+    Set mTabs = New Collection
+    mChrome = Me.Height - Me.InsideHeight
     mBodyWidth = Me.InsideWidth - 40
-    MakeLabel Me, "Подготовка лицензии", 20, 12, mBodyWidth, 20, True
-    MakeButton Me, "Лицензия", "editor", 20, 48, 132
-    MakeButton Me, "База типов", "library", 160, 48, 132
-    MakeButton Me, "Синхронизация", "sync", 300, 48, mBodyWidth - 280
-    Set mPagePicker = Add(Me, "ComboBox", "page")
-    mPagePicker.Left = 20: mPagePicker.Top = 94
-    mPagePicker.Width = mBodyWidth: mPagePicker.Height = 32
-    mPagePicker.TabIndex = 3
-    mPagePicker.Style = 2: mPagePicker.ListRows = 10
-    Set handler = New CSTFFormEvent
-    Set handler.Selector = mPagePicker: Set handler.Host = Me: handler.Key = "page"
-    mButtons.Add handler
-    bottom = Me.InsideHeight - 48
+    mCapacity = Me.InsideHeight - 142
+    width = (mBodyWidth - 12) / 4
+    titles = Array("Права", "Документ", "Лицензиат", "Лицензиар")
+    For i = 0 To 3
+        Set button = MakeButton(Me, CStr(titles(i)), "section:" & CStr(i), 20 + i * (width + 4), 12, width)
+        mTabs.Add button
+    Next i
     Set mBody = Add(Me, "Frame", "body")
-    mBody.Left = 20: mBody.Top = 140: mBody.Width = mBodyWidth
-    mBodyHeight = bottom - 140 - 100
-    mBody.Height = mBodyHeight: mBody.TabIndex = 4
+    mBody.Left = 20: mBody.Top = 56: mBody.Width = mBodyWidth
+    mBodyHeight = mCapacity: mBody.Height = mBodyHeight
     mBody.Caption = "": mBody.BorderStyle = 0: mBody.SpecialEffect = 0
     mBody.ScrollBars = 0: mBody.KeepScrollBarsVisible = 0
-    Set mBack = MakeButton(Me, "Назад", "previous", 20, bottom - 88, 104)
-    Set mNext = MakeButton(Me, "Далее", "next", Me.InsideWidth - 124, bottom - 88, 104)
-    Set mPageLabel = MakeLabel(Me, "", 132, bottom - 83, mBodyWidth - 224)
+    Set mBack = MakeButton(Me, "Назад", "previous", 20, 0, 80)
+    Set mNext = MakeButton(Me, "Далее", "next", Me.InsideWidth - 100, 0, 80)
+    Set mPageLabel = MakeLabel(Me, "", 110, 0, mBodyWidth - 180, 11)
     mPageLabel.TextAlign = 2
-    Set mStatus = MakeLabel(Me, "Изменения сохраняются на этом устройстве", 20, bottom - 44, mBodyWidth, 12)
-    mStatus.Height = 34
-    MakeButton Me, "Закрыть", "close", 20, bottom, 100
-    MakeButton Me, "Новая", "new", 128, bottom, 100
-    Set mBuild = MakeButton(Me, "Собрать", "build", Me.InsideWidth - 180, bottom, 160, True)
+    Set mStatus = MakeLabel(Me, "", 20, 0, mBodyWidth, 11)
+    mStatus.Height = 28
+    Set mClose = MakeButton(Me, "Закрыть", "close", 20, 0, 68)
+    Set mNew = MakeButton(Me, "Новая", "new", 94, 0, 64)
+    Set mLibrary = MakeButton(Me, "База", "library", 164, 0, 60)
+    Set mSync = MakeButton(Me, "Синхронизация", "sync", 230, 0, 116)
+    Set mBuild = MakeButton(Me, "Собрать", "build", Me.InsideWidth - 116, 0, 96, True)
     mBuild.Default = False
-    mPage = 1: mView = "editor"
+    mPage = 1: mSection = 0: mView = "editor"
+End Sub
+
+Private Function PageSection(ByVal page As Collection) As Long
+    Select Case CStr(page(1))
+        Case "Права использования": PageSection = 0
+        Case "Лицензиат": PageSection = 2
+        Case "Лицензиар": PageSection = 3
+        Case Else: PageSection = 1
+    End Select
+End Function
+
+Private Sub FitBody(ByVal used As Single, Optional ByVal paged As Boolean = False)
+    Dim y As Single, button As MSForms.CommandButton, i As Long
+    If used < 84 Then used = 84
+    If paged Then
+        If used > mCapacity - 32 Then used = mCapacity - 32
+    Else
+        If used > mCapacity Then used = mCapacity
+    End If
+    mBodyHeight = used + 4: mBody.Height = mBodyHeight
+    y = mBody.Top + mBodyHeight + 8
+    mBack.Visible = paged: mNext.Visible = paged: mPageLabel.Visible = paged
+    If paged Then
+        mBack.Top = y: mNext.Top = y: mPageLabel.Top = y + 4
+        y = y + 32
+    End If
+    mStatus.Top = y: y = y + 32
+    mClose.Top = y: mNew.Top = y: mLibrary.Top = y: mSync.Top = y: mBuild.Top = y
+    Me.Height = y + 38 + mChrome
+    For i = 1 To mTabs.Count
+        Set button = mTabs(i)
+        button.Font.Bold = (mView = "editor" And i - 1 = mSection)
+    Next i
+End Sub
+
+Private Sub SectionBounds(ByRef first As Long, ByRef last As Long)
+    Dim i As Long, page As Collection
+    For i = 1 To mPages.Count
+        Set page = mPages(i)
+        If PageSection(page) = mSection Then
+            If first = 0 Then first = i
+            last = i
+        End If
+    Next i
+End Sub
+
+Private Sub SelectSection(ByVal section As Long)
+    Dim first As Long, last As Long
+    mSection = section
+    SectionBounds first, last
+    If first = 0 Then
+        ClearBody: mView = "editor": mDrawing = True
+        MakeLabel mBody, "Для этого раздела нет требуемых полей.", 0, 4, mBodyWidth - 16
+        FitBody 84
+        Status "Поля появляются из подключённых шаблонов и выбранных прав", False
+    Else
+        mPage = first: DrawPage
+    End If
 End Sub
 
 Private Sub Disconnect(ByVal handlers As Collection)
@@ -157,7 +215,9 @@ Private Sub ClearBody()
 End Sub
 
 Private Function FieldGroup(ByVal key As String) As Long
-    If Left$(key, 9) = "LICENSEE_" Or key = "LICENSEE" Then
+    If key = "LICENSEE_BASIS" Then
+        FieldGroup = 3
+    ElseIf Left$(key, 9) = "LICENSEE_" Or key = "LICENSEE" Then
         FieldGroup = 1
     ElseIf Left$(key, 9) = "LICENSOR_" Or key = "LICENSOR" Then
         FieldGroup = 2
@@ -175,8 +235,8 @@ Private Function FieldLabel(ByVal card As Document, ByVal row As Long) As String
     Select Case key
         Case "LICENSEE_BASIS": title = "Основание полномочий (прежний шаблон)"
         Case "LICENSEE_AUTHORITY": title = "Полная фраза об основании полномочий"
-        Case "LICENSEE_REPRESENTATIVE": title = "Представитель в преамбуле (в лице кого)"
-        Case "LICENSEE_SIGNATORY": title = "ФИО под подписью (без склонения)"
+        Case "LICENSEE_REPRESENTATIVE": title = "Представитель (в лице кого)"
+        Case "LICENSEE_SIGNATORY": title = "ФИО для подписи"
     End Select
     If title = key Or Len(title) = 0 Then title = Replace(key, "_", " ")
     FieldLabel = title
@@ -187,73 +247,105 @@ Private Function IsMultiline(ByVal key As String) As Boolean
 End Function
 
 Private Function FieldHeight(ByVal key As String) As Single
-    FieldHeight = 78
-    If IsMultiline(key) Then FieldHeight = 134
+    FieldHeight = 48
+    If IsMultiline(key) Then FieldHeight = 86
+End Function
+
+Private Function SectionHeight(ByVal card As Document, ByVal group As Long) As Single
+    Dim row As Long, key As String, half As Boolean, total As Single
+    For row = 2 To card.Tables(1).Rows.Count
+        key = STF_Cell(card.Tables(1).Cell(row, 3))
+        If STF_FormNeeded(key) And FieldGroup(key) = group Then
+            If IsMultiline(key) Then
+                If half Then total = total + 48: half = False
+                total = total + 86
+            ElseIf half Then
+                total = total + 48: half = False
+            Else
+                half = True
+            End If
+        End If
+    Next row
+    If half Then total = total + 48
+    SectionHeight = total
 End Function
 
 Private Sub BuildPages()
     Dim card As Document, page As Collection, row As Long, id As String, key As String
-    Dim group As Long, used As Single, capacity As Single, count As Long, titles As Variant
+    Dim group As Long, used As Single, capacity As Single, count As Long, titles As Variant, groups As Variant
+    Dim half As Boolean
     Set card = STF_EditorCard()
     Set mPages = New Collection
     Set page = New Collection: page.Add "Права использования"
-    capacity = mBodyHeight - 8
+    capacity = mCapacity - 8
+    For row = 2 To card.Tables(2).Rows.Count
+        id = STF_Cell(card.Tables(2).Cell(row, 1))
+        If STF_Get(card, "type.active." & id, "no") <> "no" Then count = count + 1
+    Next row
+    If count * 40 > capacity Then capacity = capacity - 32
     For row = 2 To card.Tables(2).Rows.Count
         id = STF_Cell(card.Tables(2).Cell(row, 1))
         If STF_Get(card, "type.active." & id, "no") <> "no" Then
-            If used + 62 > capacity And page.Count > 1 Then
+            If used + 40 > capacity And page.Count > 1 Then
                 mPages.Add page: Set page = New Collection: page.Add "Права использования": used = 0
             End If
-            page.Add "type:" & CStr(row): used = used + 62
+            page.Add "type:" & CStr(row): used = used + 40
         End If
     Next row
     mPages.Add page
     titles = Array("Данные документа", "Лицензиат", "Лицензиар", "Дополнительные данные")
-    For group = 0 To 3
-        Set page = New Collection: page.Add CStr(titles(group)): used = 0
+    groups = Array(0, 3, 1, 2)
+    For count = 0 To 3
+        group = CLng(groups(count))
+        capacity = mCapacity - 8
+        If SectionHeight(card, group) > capacity Then capacity = capacity - 32
+        Set page = New Collection: page.Add CStr(titles(group)): used = 0: half = False
         For row = 2 To card.Tables(1).Rows.Count
             key = STF_Cell(card.Tables(1).Cell(row, 3))
             If STF_FormNeeded(key) Then
                 If FieldGroup(key) = group Then
-                    If used + FieldHeight(key) > capacity And page.Count > 1 Then
-                        mPages.Add page: Set page = New Collection: page.Add CStr(titles(group)): used = 0
+                    If IsMultiline(key) And half Then used = used + 48: half = False
+                    If Not half Then
+                        If used + FieldHeight(key) > capacity And page.Count > 1 Then
+                            mPages.Add page: Set page = New Collection: page.Add CStr(titles(group)): used = 0
+                        End If
                     End If
-                    page.Add "field:" & CStr(row): used = used + FieldHeight(key)
+                    page.Add "field:" & CStr(row)
+                    If IsMultiline(key) Then
+                        used = used + FieldHeight(key)
+                    ElseIf half Then
+                        used = used + 48: half = False
+                    Else
+                        half = True
+                    End If
                 End If
             End If
         Next row
         If page.Count > 1 Then mPages.Add page
-    Next group
+    Next count
     If mPage < 1 Then mPage = 1
     If mPage > mPages.Count Then mPage = mPages.Count
-    mPagePicker.Clear
-    For row = 1 To mPages.Count
-        Set page = mPages(row)
-        mPagePicker.AddItem CStr(row) & ". " & CStr(page(1))
-    Next row
-    mPagePicker.ListIndex = mPage - 1
-    mBack.Enabled = (mPage > 1): mNext.Enabled = (mPage < mPages.Count)
-    mPageLabel.Caption = CStr(mPage) & " из " & CStr(mPages.Count)
 End Sub
 
 Public Sub RefreshEditor()
     mDrawing = True
     BuildPages
-    DrawPage
+    SelectSection mSection
     mDrawing = False
 End Sub
 
 Private Sub DrawPage()
     Dim card As Document, page As Collection, item As Long, row As Long, y As Single, id As String
     Dim control As MSForms.CheckBox, handler As CSTFFormEvent, title As String
+    Dim first As Long, last As Long, selected As Long
+    Dim half As Boolean, fieldKey As String, nextY As Single, column As Single
     ClearBody
-    mView = "editor": mBuild.Enabled = True
-    mPagePicker.Visible = True: mBack.Visible = True: mNext.Visible = True: mPageLabel.Visible = True
-    mBack.Enabled = (mPage > 1): mNext.Enabled = (mPage < mPages.Count)
-    mPageLabel.Caption = CStr(mPage) & " из " & CStr(mPages.Count)
-    mPagePicker.ListIndex = mPage - 1
+    mView = "editor"
+    SectionBounds first, last
+    mBack.Enabled = (mPage > first): mNext.Enabled = (mPage < last)
+    mPageLabel.Caption = CStr(mPage - first + 1) & " из " & CStr(last - first + 1)
     Set card = STF_EditorCard(): Set page = mPages(mPage)
-    y = 0
+    y = 0: column = (mBodyWidth - 28) / 2
     For item = 2 To page.Count
         row = CLng(Mid$(CStr(page(item)), InStr(CStr(page(item)), ":") + 1))
         If Left$(CStr(page(item)), 5) = "type:" Then
@@ -261,45 +353,70 @@ Private Sub DrawPage()
             Set control = Add(mBody, "CheckBox", id)
             title = STF_Cell(card.Tables(2).Cell(row, 2))
             control.Caption = STF_Cell(card.Tables(2).Cell(row, 2))
-            If Len(title) > 160 Then control.Caption = Left$(title, 157) & "..."
+            If Len(title) > 90 Then control.Caption = Left$(title, 87) & "..."
             control.ControlTipText = title
-            control.Left = 0: control.Top = y: control.Width = mBodyWidth - 16: control.Height = 54
+            control.Left = 0: control.Top = y: control.Width = mBodyWidth - 16: control.Height = 34
             control.WordWrap = True: control.SpecialEffect = 0
             control.Value = (UCase$(STF_Cell(card.Tables(2).Cell(row, 3))) = "ДА")
             Set handler = New CSTFFormEvent
             Set handler.Choice = control: Set handler.Host = Me: handler.Key = id
-            mChoices.Add handler: y = y + 62
+            mChoices.Add handler: y = y + 40
         Else
-            DrawField card, row, y
+            fieldKey = STF_Cell(card.Tables(1).Cell(row, 3))
+            If IsMultiline(fieldKey) Then
+                If half Then y = y + 48: half = False
+                DrawField card, row, y
+            ElseIf half Then
+                DrawField card, row, y, column + 12, column
+                half = False
+            Else
+                nextY = y
+                DrawField card, row, nextY, 0, column
+                half = True
+            End If
         End If
     Next item
+    If half Then y = y + 48
     If page.Count = 1 Then
-        MakeLabel mBody, "В базе пока нет активных типов прав.", 0, 0, mBodyWidth - 12
-        MakeLabel mBody, "Добавьте DOCX в разделе «База типов».", 0, 36, mBodyWidth - 12
+        MakeLabel mBody, "Добавьте первый тип прав", 0, 0, mBodyWidth - 16, 14, True
+        MakeLabel mBody, "Текст статьи 3 хранится в вашем DOCX.", 0, 30, mBodyWidth - 16
+        MakeButton mBody, "Добавить DOCX", "body:import", 0, 64, 156
+        y = 100
+    End If
+    For row = 2 To card.Tables(2).Rows.Count
+        If UCase$(STF_Cell(card.Tables(2).Cell(row, 3))) = "ДА" Then selected = selected + 1
+    Next row
+    mBuild.Enabled = (selected > 0 Or STF_Get(card, "assembly.article3", "no") <> "yes")
+    FitBody y, (last > first)
+    If Not mBuild.Enabled Then
+        Status "Выберите хотя бы один тип прав для сборки", False
+    Else
+        Status "Сохранено на этом устройстве", False
     End If
 End Sub
 
-Private Sub DrawField(ByVal card As Document, ByVal row As Long, ByRef y As Single)
+Private Sub DrawField(ByVal card As Document, ByVal row As Long, ByRef y As Single, Optional ByVal x As Single = 0, Optional ByVal width As Single = 0)
     Dim key As String, title As String, value As String, handler As CSTFFormEvent
     Dim control As MSForms.TextBox, selector As MSForms.ComboBox
     key = STF_Cell(card.Tables(1).Cell(row, 3)): title = FieldLabel(card, row)
-    MakeLabel mBody, title, 0, y, mBodyWidth - 16
+    If width = 0 Then width = mBodyWidth - 16
+    MakeLabel mBody, title, x, y, width
     value = STF_Cell(card.Tables(1).Cell(row, 2))
     Set handler = New CSTFFormEvent: Set handler.Host = Me: handler.Key = key
     If key = "CURRENCY" Then
         Set selector = Add(mBody, "ComboBox", key)
-        selector.Left = 0: selector.Top = y + 28: selector.Width = 160: selector.Height = 34
+        selector.Left = x: selector.Top = y + 20: selector.Width = width: selector.Height = 26
         selector.Style = 2: selector.AddItem "BYN": selector.AddItem "RUB"
         If value <> "BYN" And value <> "RUB" And Len(value) > 0 Then selector.AddItem value
         selector.Value = value: selector.ControlTipText = title
         Set handler.Selector = selector
     Else
         Set control = Add(mBody, "TextBox", key)
-        control.Left = 0: control.Top = y + 28: control.Width = mBodyWidth - 16: control.Height = 34
+        control.Left = x: control.Top = y + 20: control.Width = width: control.Height = 26
         control.BorderStyle = 1: control.BorderColor = RGB(160, 168, 180): control.SpecialEffect = 0
         control.ControlTipText = title: control.MultiLine = IsMultiline(key)
         If control.MultiLine Then
-            control.Height = 90: control.ScrollBars = 2: control.EnterKeyBehavior = True
+            control.Height = 58: control.ScrollBars = 2: control.EnterKeyBehavior = True
         End If
         control.Value = Replace(value, vbCr, vbCrLf)
         Set handler.Editor = control
@@ -309,22 +426,9 @@ Private Sub DrawField(ByVal card As Document, ByVal row As Long, ByRef y As Sing
 End Sub
 
 Public Sub SelectorChanged(ByVal key As String, ByVal index As Long, ByVal value As String)
-    Dim previous As Long, message As String
     If mDrawing Or mBusy Then Exit Sub
-    If key <> "page" Then
-        FieldChanged key, value
-        Exit Sub
-    End If
     If index < 0 Then Exit Sub
-    previous = mPage
-    On Error GoTo Failed
-    FlushFields
-    mDrawing = True: mPage = index + 1: DrawPage: mDrawing = False
-    Exit Sub
-Failed:
-    message = Err.Description
-    mDrawing = True: mPage = previous: mPagePicker.ListIndex = previous - 1: mDrawing = False
-    Status message, True
+    FieldChanged key, value
 End Sub
 
 Public Sub FieldChanged(ByVal key As String, ByVal value As String)
@@ -365,6 +469,11 @@ Public Sub TypeChanged(ByVal id As String, ByVal selected As Boolean)
     mDrawing = True
     BuildPages
     mDrawing = False
+    mBuild.Enabled = False
+    Set card = STF_EditorCard()
+    For row = 2 To card.Tables(2).Rows.Count
+        If UCase$(STF_Cell(card.Tables(2).Cell(row, 3))) = "ДА" Then mBuild.Enabled = True
+    Next row
     Status "Выбор сохранён", False
     Exit Sub
 Failed:
@@ -389,18 +498,18 @@ Private Sub Status(ByVal message As String, ByVal isError As Boolean)
 End Sub
 
 Private Sub HideNavigation()
-    mPagePicker.Visible = False: mBack.Visible = False: mNext.Visible = False: mPageLabel.Visible = False
+    mBack.Visible = False: mNext.Visible = False: mPageLabel.Visible = False
 End Sub
 
 Private Sub DrawLibrary()
-    Dim card As Document, i As Long, id As String, title As String
+    Dim card As Document, i As Long, id As String, title As String, width As Single, y As Single
     mDrawing = True: ClearBody: mView = "library": mBuild.Enabled = False
     HideNavigation
-    MakeLabel mBody, "Ваша база типов", 0, 8, 390, 13, True
-    MakeLabel mBody, "Тексты редактируются в Word", 0, 34, 390
+    MakeLabel mBody, "База типов прав", 0, 0, mBodyWidth - 16, 14, True
+    MakeLabel mBody, "Ваши DOCX с текстами статьи 3", 0, 28, mBodyWidth - 16
     Set mTypeList = Add(mBody, "ListBox", "typeList")
-    mTypeList.Left = 0: mTypeList.Top = 66: mTypeList.Width = mBodyWidth - 16: mTypeList.Height = mBodyHeight - 158
-    mTypeList.ColumnCount = 2: mTypeList.ColumnWidths = "380;0"
+    mTypeList.ColumnCount = 2: mTypeList.ColumnWidths = CStr(mBodyWidth - 32) & ";0"
+    mTypeList.IntegralHeight = False: mTypeList.BorderStyle = 1: mTypeList.SpecialEffect = 0
     Set card = STF_EditorCard()
     For i = 2 To card.Tables(2).Rows.Count
         id = STF_Cell(card.Tables(2).Cell(i, 1))
@@ -409,32 +518,40 @@ Private Sub DrawLibrary()
         mTypeList.AddItem title
         mTypeList.List(mTypeList.ListCount - 1, 1) = id
     Next i
-    MakeButton mBody, "Создать", "body:create", 0, mBodyHeight - 80, 120
-    MakeButton mBody, "Добавить DOCX", "body:import", 128, mBodyHeight - 80, 164
-    MakeButton mBody, "Открыть", "body:edit", 300, mBodyHeight - 80, 144
-    MakeButton mBody, "В архив", "body:archive", 0, mBodyHeight - 40, 120
-    MakeButton mBody, "Вернуть", "body:restore", 128, mBodyHeight - 40, 164
+    mTypeList.Left = 0: mTypeList.Top = 58: mTypeList.Width = mBodyWidth - 16
+    y = mCapacity - 138
+    If y > 128 Then y = 128
+    mTypeList.Height = y: y = y + 64
+    FitBody y + 68
+    width = (mBodyWidth - 32) / 3
+    MakeButton mBody, "Создать", "body:create", 0, y, width
+    MakeButton mBody, "Добавить DOCX", "body:import", width + 8, y, width
+    MakeButton mBody, "Открыть", "body:edit", 2 * (width + 8), y, width
+    MakeButton mBody, "В архив", "body:archive", 0, y + 36, width
+    MakeButton mBody, "Вернуть", "body:restore", width + 8, y + 36, width
 
     mDrawing = False
     Status "Архивирование сохраняет тип и прежние договоры", False
 End Sub
 
 Private Sub DrawSync()
-    Dim caption As Variant, context As Object, y As Single
+    Dim caption As Variant, context As Object, y As Single, width As Single
     mDrawing = True: ClearBody: mView = "sync": mBuild.Enabled = False
     HideNavigation
-    MakeLabel mBody, "Хранение и синхронизация", 0, 8, 390, 13, True
+    MakeLabel mBody, "Синхронизация", 0, 0, mBodyWidth - 16, 14, True
     STFSync.STF_SyncStateLabel Nothing, caption
     MakeLabel mBody, "GitHub: " & CStr(caption), 0, 38, mBodyWidth - 16
-    y = 76
-    If y + 118 > mBodyHeight Then y = mBodyHeight - 118
-    MakeButton mBody, "Синхронизировать", "body:syncNow", 0, y, 244, True
-    MakeButton mBody, "Подключение", "body:syncSettings", 0, y + 42, 220
-    MakeButton mBody, "Токен в Keychain", "body:token", 232, y + 42, 220
-    MakeButton mBody, "Подробности статуса", "body:syncStatus", 0, y + 84, 220
-    MakeButton mBody, "Резервная копия ZIP", "body:backup", 232, y + 84, 220
+    y = 64
+    FitBody 186
+    width = (mBodyWidth - 28) / 2
+    MakeButton mBody, "Синхронизировать", "body:syncNow", 0, y, width, True
+    MakeButton mBody, "Подключение", "body:syncSettings", 0, y + 42, width
+    MakeButton mBody, "Токен в Keychain", "body:token", width + 12, y + 42, width
+    MakeButton mBody, "Подробности статуса", "body:syncStatus", 0, y + 84, width
+    MakeButton mBody, "Резервная копия ZIP", "body:backup", width + 12, y + 84, width
 
     mDrawing = False
+    Status "Локальная библиотека доступна без сети", False
 End Sub
 
 Private Function SelectedType() As String
@@ -444,16 +561,21 @@ Private Function SelectedType() As String
 End Function
 
 Public Sub Action(ByVal key As String)
-    Dim id As String
+    Dim id As String, first As Long, last As Long
     If mBusy Or mDrawing Then Exit Sub
     On Error GoTo Failed
     FlushFields
+    If Left$(key, 8) = "section:" Then
+        mDrawing = True: SelectSection CLng(Mid$(key, 9)): mDrawing = False
+        Exit Sub
+    End If
     Select Case key
         Case "previous", "next"
             mDrawing = True
             If key = "previous" Then mPage = mPage - 1 Else mPage = mPage + 1
-            If mPage < 1 Then mPage = 1
-            If mPage > mPages.Count Then mPage = mPages.Count
+            SectionBounds first, last
+            If mPage < first Then mPage = first
+            If mPage > last Then mPage = last
             DrawPage: mDrawing = False
         Case "editor": STF_RefreshTypes: STF_CollectFields: RefreshEditor
         Case "library": STF_RefreshTypes: DrawLibrary
@@ -461,7 +583,7 @@ Public Sub Action(ByVal key As String)
         Case "close": RequestedAction = "close": Me.Hide
         Case "new"
             STF_FormNewCard
-            mPage = 1
+            mPage = 1: mSection = 0
             RefreshEditor
             Status "Новая лицензия. Предыдущие данные сохранены", False
         Case "build": RequestedAction = "build": Me.Hide
@@ -520,17 +642,26 @@ End Sub
 
 ' Called by the Word self-test: validates actual MSForms geometry, not a mock.
 Public Sub VerifyPages()
-    Dim page As Long, previous As Long, control As Object
-    previous = mPage
+    Dim page As Long, previous As Long, section As Long
+    previous = mPage: section = mSection
     mDrawing = True
     For page = 1 To mPages.Count
-        mPage = page: DrawPage
-        For Each control In mBody.Controls
-            If control.Left < 0 Or control.Top < 0 Then STF_Fail "Элемент формы вышел за начало страницы."
-            If control.Left + control.Width > mBody.Width Or control.Top + control.Height > mBody.Height Then STF_Fail "Элемент формы не поместился на странице."
-        Next control
+        mPage = page: mSection = PageSection(mPages(page)): DrawPage
+        CheckBodyBounds
     Next page
     If mBuild.Top + mBuild.Height > Me.InsideHeight Then STF_Fail "Кнопка сборки не помещается в окне."
-    mPage = previous: DrawPage
+    DrawLibrary: CheckBodyBounds
+    If mTypeList.Width < mBodyWidth - 20 Then STF_Fail "Word изменил ширину списка базы. Сообщите версию Word."
+    DrawSync: CheckBodyBounds
+    mDrawing = True
+    mPage = previous: mSection = section: DrawPage
     mDrawing = False
+End Sub
+
+Private Sub CheckBodyBounds()
+    Dim control As Object
+    For Each control In mBody.Controls
+        If control.Left < 0 Or control.Top < 0 Then STF_Fail "Элемент формы вышел за начало раздела."
+        If control.Left + control.Width > mBody.Width Or control.Top + control.Height > mBody.Height Then STF_Fail "Элемент формы не поместился в разделе."
+    Next control
 End Sub

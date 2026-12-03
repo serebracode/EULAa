@@ -55,7 +55,7 @@ class NativeFormTests(unittest.TestCase):
  def test_navigation_flushes_values_before_removing_page_controls(self):
   source=(ROOT/'native/forms/LicenseBuilderForm.frm').read_text()
   selector=source.split('Public Sub SelectorChanged(',1)[1].split('End Sub',1)[0]
-  self.assertLess(selector.index('FlushFields'),selector.index('DrawPage'))
+  self.assertIn('FieldChanged key, value',selector)
   action=source.split('Public Sub Action(',1)[1].split('End Sub',1)[0]
   self.assertLess(action.index('FlushFields'),action.index('Case "previous", "next"'))
   self.assertIn('If handler.Editor Is Nothing Then',source)
@@ -66,10 +66,19 @@ class NativeFormTests(unittest.TestCase):
   self.assertIn('Application.UsableHeight',source)
   self.assertIn('Application.UsableWidth',source)
   self.assertIn('mBody.ScrollBars = 0',source)
-  self.assertIn('capacity = mBodyHeight - 8',source)
+  self.assertIn('capacity = mCapacity - 8',source)
   self.assertIn('used + FieldHeight(key) > capacity',source)
   self.assertIn('control.Top + control.Height > mBody.Height',source)
   self.assertIn('LicenseBuilderForm.VerifyPages',(ROOT/'native/vba/STFTests.bas').read_text())
+ def test_semantic_sections_and_native_list_geometry(self):
+  source=(ROOT/'native/forms/LicenseBuilderForm.frm').read_text()
+  self.assertNotIn('mPagePicker',source)
+  self.assertIn('Array("Права", "Документ", "Лицензиат", "Лицензиар")',source)
+  self.assertIn('groups = Array(0, 3, 1, 2)',source)
+  library=source.split('Private Sub DrawLibrary()',1)[1].split('End Sub',1)[0]
+  self.assertLess(library.index('mTypeList.ColumnCount'),library.index('mTypeList.Width ='))
+  self.assertLess(library.index('Next i'),library.index('mTypeList.Width ='))
+  self.assertIn('mTypeList.IntegralHeight = False',library)
  def test_launcher_is_manual_and_creates_no_blank_document(self):
   source=(ROOT/'native/macos/OpenLicenseBuilder.applescript').read_text()
   self.assertIn('run VB macro macro name "STFLicenseBuilder.STFForm.STF_OpenForm"',source)

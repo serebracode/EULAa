@@ -213,7 +213,7 @@ Public Sub STF_RunTests()
     LicenseBuilderForm.RefreshEditor
     LicenseBuilderForm.VerifyPages
     STF_Assert LicenseBuilderForm.Width >= 460, "ширина формы"
-    STF_Assert LicenseBuilderForm.Height <= 600, "высота формы"
+    STF_Assert LicenseBuilderForm.Height <= 500, "высота формы"
     Unload LicenseBuilderForm
     STF_EditorClose
     Set card = Nothing
