@@ -33,6 +33,7 @@ Public Sub STF_OpenNative()
     mNativeBusy = True
     On Error GoTo Failed
     Do
+        STF_VisualPrepare
         STF_RefreshTypes
         request = STF_NativeRequest(message, view, nonce)
         stamp = STF_NativeStamp()
@@ -66,16 +67,27 @@ Private Function STF_NativeCommand(ByVal action As String, ByVal id As String, B
         Case "import": STF_ImportModule: STF_NativeCommand = False
         Case "create": STF_NewRight: STF_NativeCommand = False
         Case "edit"
+            If STF_VisualActive() Then
+                STF_VisualEditBlock id
+                STF_NativeCommand = False
+                Exit Function
+            End If
             Documents.Open FileName:=STF_Path(STF_Path(STF_Root(), "modules"), id & ".docx"), AddToRecentFiles:=False
             STF_NativeCommand = False
-        Case "archive": STF_FormSetActive id, False
-        Case "restore": STF_FormSetActive id, True
+        Case "archive"
+            If STF_VisualActive() Then STF_VisualBlockActive id, False Else STF_FormSetActive id, False
+        Case "restore"
+            If STF_VisualActive() Then STF_VisualBlockActive id, True Else STF_FormSetActive id, True
         Case "syncNow": STF_SyncNow True
         Case "syncSettings": STF_SyncSettings
         Case "token": STF_Token
         Case "syncStatus": STF_ShowSyncState
         Case "backup": STF_Backup
         Case "conflict": STF_ResolveConflict
+        Case "visualLibrary": STF_VisualOpenRights: STF_NativeCommand = False
+        Case "attachLibrary": STF_VisualAttachRights: STF_NativeCommand = False
+        Case "refreshLibrary": STF_VisualRefreshRights
+        Case "visualSource": STF_VisualOpenSource: STF_NativeCommand = False
     End Select
     Exit Function
 Failed:
@@ -126,7 +138,7 @@ Private Sub STF_NativeApply(ByVal reply As String, ByVal nonce As String, ByRef 
         End If
     Next n
     If session <> nonce Or Not STF_Contains(seen, "V") Or Not STF_Contains(seen, "I") Then STF_Fail "Ответ относится к другому сеансу."
-    If Not STF_Contains("close,build,new,import,create,edit,archive,restore,syncNow,syncSettings,token,syncStatus,backup,conflict", action) Or Len(action) = 0 Then STF_Fail "Неизвестная команда окна."
+    If Not STF_Contains("close,build,new,import,create,edit,archive,restore,syncNow,syncSettings,token,syncStatus,backup,conflict,visualLibrary,attachLibrary,refreshLibrary,visualSource", action) Or Len(action) = 0 Then STF_Fail "Неизвестная команда окна."
     If action = "edit" Or action = "archive" Or action = "restore" Then
         If Not STF_Contains(typeKeys, id) Or Not STF_ValidID(id) Then STF_Fail "Выберите известный тип прав."
     End If

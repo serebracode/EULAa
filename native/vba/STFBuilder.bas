@@ -306,6 +306,10 @@ Public Sub STF_BuildCard(ByVal card As Document, Optional ByVal silent As Boolea
     Dim output As Document, values As Collection, selected As Collection
     Dim contract As String, invoice As String, act As String, draft As String, marker As Range, at As Long, before As Long
     Dim item As Variant, key As Variant, keys As String, file As String, source As Document, errorText As String
+    If STF_VisualActive() Then
+        STF_VisualBuild card
+        Exit Sub
+    End If
     Set values = STF_ReadFields(card)
     Set selected = STF_Selected(card)
     STF_ValidateModules selected

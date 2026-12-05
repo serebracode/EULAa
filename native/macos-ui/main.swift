@@ -22,8 +22,8 @@ final class NativeEditor: NSObject, NSApplicationDelegate, NSWindowDelegate, NST
         window.title = "License Builder"; window.delegate = self; window.isReleasedWhenClosed = false
         window.contentMinSize = NSSize(width: 600, height: 280)
         let root = NSView(); window.contentView = root
-        nav = NSSegmentedControl(labels: ["Права", "Документ", "Лицензиат", "Лицензиар"], trackingMode: .selectOne, target: self, action: #selector(changeSection(_:)))
-        nav.segmentDistribution = .fillEqually; nav.selectedSegment = model.view < 4 ? model.view : -1
+        nav = NSSegmentedControl(labels: model.visual ? ["Права", "Данные"] : ["Права", "Документ", "Лицензиат", "Лицензиар"], trackingMode: .selectOne, target: self, action: #selector(changeSection(_:)))
+        nav.segmentDistribution = .fillEqually; nav.selectedSegment = model.view < (model.visual ? 2 : 4) ? model.view : -1
         let close = button("Закрыть", "close"); close.keyEquivalent = "\u{1b}"
         build.target = self; build.action = #selector(buildDocument); build.bezelStyle = .rounded; build.keyEquivalent = "\r"
         let spacer = NSView(); spacer.setContentHuggingPriority(.init(1), for: .horizontal)
@@ -83,7 +83,7 @@ final class NativeEditor: NSObject, NSApplicationDelegate, NSWindowDelegate, NST
         status.textColor = model.message.isEmpty ? .secondaryLabelColor : .systemRed
         status.toolTip = model.message.isEmpty ? nil : model.message
         status.stringValue = model.message.isEmpty ? "Данные сохраняются при закрытии, сборке и служебных действиях" : model.message
-        build.isEnabled = model.types.contains { $0.active && $0.selected }
+        build.isEnabled = (model.visual || model.types.contains { $0.active && $0.selected })
         if model.view == 0 { drawRights() }
         else if model.view < 4 { drawFields() }
         else if model.view == 4 { drawLibrary() }
@@ -117,10 +117,11 @@ final class NativeEditor: NSObject, NSApplicationDelegate, NSWindowDelegate, NST
             check.state = type.selected ? .on : .off; choices[type.id] = check
             views.append(check)
         }
-        if choices.isEmpty { views.append(label("Добавьте DOCX с вашим текстом статьи 3.")); views.append(button("Добавить DOCX…", "import")) }
+        if choices.isEmpty { views.append(label(model.visual ? "Отметьте блоки текста в документе библиотеки прав." : "Добавьте DOCX с вашим текстом статьи 3.")); views.append(button(model.visual ? "Открыть библиотеку" : "Добавить DOCX…", model.visual ? "visualLibrary" : "import")) }
         mount(scroll(stack(views)))
     }
     func section(_ key: String) -> Int {
+        if model.visual { return 1 }
         if key.hasPrefix("LICENSEE") { return 2 }; if key.hasPrefix("LICENSOR") { return 3 }; return 1
     }
     func field(_ field: CardField) -> NSView {
@@ -150,11 +151,11 @@ final class NativeEditor: NSObject, NSApplicationDelegate, NSWindowDelegate, NST
             let input = NSTextField(string: field.value); input.font = .systemFont(ofSize: NSFont.systemFontSize); input.setAccessibilityLabel(title); inputs[field.key] = input
             result = stack([caption, input]); input.widthAnchor.constraint(equalTo: result.widthAnchor).isActive = true
         }
-        result.spacing = 4; return result
+        result.spacing = 4; caption.widthAnchor.constraint(equalTo: result.widthAnchor).isActive = true; return result
     }
-    func multiline(_ key: String) -> Bool { key.contains("REQUISITES") || key == "FONT_FEATURES" || key == "LICENSEE_AUTHORITY" }
+    func multiline(_ key: String) -> Bool { model.fields.first { $0.key == key }?.isMultiline == true || key.contains("REQUISITES") || key == "FONT_FEATURES" || key == "LICENSEE_AUTHORITY" }
     func drawFields() {
-        let visible = model.fields.filter { model.needed.contains($0.key) && section($0.key) == model.view }
+        let visible = model.formFields.filter { model.needed.contains($0.key) && section($0.key) == model.view }
         var rows: [NSView] = []; var pending: NSView?
         for value in visible {
             let control = field(value)
@@ -174,7 +175,7 @@ final class NativeEditor: NSObject, NSApplicationDelegate, NSWindowDelegate, NST
         let list = NSTableView(); let column = NSTableColumn(identifier: .init("title")); column.title = "Типы статьи 3"; list.addTableColumn(column)
         list.headerView = nil; list.rowHeight = 28; list.dataSource = self; list.delegate = self; list.allowsEmptySelection = true; list.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
         let scroller = NSScrollView(); scroller.documentView = list; scroller.hasVerticalScroller = true; scroller.borderType = .bezelBorder
-        let actions = stack([button("Создать", "create"), button("Добавить DOCX…", "import"), button("Открыть", "edit"), button("В архив", "archive"), button("Вернуть", "restore")], horizontal: true)
+        let actions = stack(model.visual ? [button("Документ библиотеки", "visualLibrary"), button("Подключить DOCX…", "attachLibrary"), button("Обновить", "refreshLibrary"), button("Открыть блок", "edit")] : [button("Создать", "create"), button("Добавить DOCX…", "import"), button("Открыть", "edit"), button("В архив", "archive"), button("Вернуть", "restore")], horizontal: true)
         let content = stack([label("База типов прав", bold: true), scroller, actions]); content.alignment = .leading
         scroller.widthAnchor.constraint(equalTo: content.widthAnchor).isActive = true; scroller.heightAnchor.constraint(greaterThanOrEqualToConstant: 160).isActive = true
         table = list; mount(content); list.reloadData()
@@ -190,7 +191,7 @@ final class NativeEditor: NSObject, NSApplicationDelegate, NSWindowDelegate, NST
         mount(scroll(stack(rows))); if model.message.isEmpty { status.stringValue = "Локальная библиотека доступна без сети" }
     }
     @objc func changeSection(_ sender: NSSegmentedControl) { saveInputs(); model.view = sender.selectedSegment; model.message = ""; draw() }
-    @objc func choiceChanged() { saveInputs(); build.isEnabled = model.types.contains { $0.active && $0.selected } }
+    @objc func choiceChanged() { saveInputs(); build.isEnabled = (model.visual || model.types.contains { $0.active && $0.selected }) }
     @objc func buildDocument() { finish("build") }
     @objc func command(_ sender: NSButton) {
         let action = sender.identifier?.rawValue ?? ""
@@ -230,6 +231,26 @@ do {
         guard let data = bitmap.representation(using: .png, properties: [:]) else { throw BridgeError("Не удалось сохранить снимок") }
         try data.write(to: URL(fileURLWithPath: args[3])); exit(0)
     }
+    if args.count == 4 && args[1] == "--visual-check" {
+        let model = try NativeCard(String(contentsOfFile: args[2], encoding: .utf8))
+        guard model.visual else { throw BridgeError("Not a visual template") }
+        let app = NSApplication.shared; app.setActivationPolicy(.accessory); app.finishLaunching()
+        let editor = NativeEditor(model: model, responseURL: URL(fileURLWithPath: args[3])); editor.presentWindow = false
+        editor.model.view = 0; editor.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification))
+        guard editor.nav.segmentCount == 2, let choice = editor.choices["web"] else { throw BridgeError("Visual navigation mismatch") }
+        choice.state = .on; editor.choiceChanged()
+        editor.nav.selectedSegment = 1; editor.changeSection(editor.nav)
+        guard editor.model.formFields.map({ $0.key }) == ["VF_B", "VF_A", "VF_DOMAIN"], editor.inputs.count == 2, let area = editor.textAreas["VF_DOMAIN"] else { throw BridgeError("Visual schema or automatic multiline mismatch") }
+        editor.inputs["VF_A"]?.stringValue = "ООО «Пример»"
+        area.string = "example.by\nstore.example.by"
+        editor.nav.selectedSegment = 0; editor.changeSection(editor.nav)
+        editor.choices["web"]?.state = .off; editor.choiceChanged()
+        editor.nav.selectedSegment = 1; editor.changeSection(editor.nav)
+        guard editor.textAreas["VF_DOMAIN"] == nil, editor.inputs["VF_A"]?.stringValue == "ООО «Пример»" else { throw BridgeError("Conditional field or retained value mismatch") }
+        editor.saveInputs()
+        try editor.model.response(action: "close").write(to: URL(fileURLWithPath: args[3]), atomically: true, encoding: .utf8)
+        print("Visual schema, linked deduplication, dynamic fields and retained edits PASS"); exit(0)
+    }
     if args.count == 4 && args[1] == "--ui-check" {
         let model = try NativeCard(String(contentsOfFile: args[2], encoding: .utf8))
         let app = NSApplication.shared; app.setActivationPolicy(.accessory); app.finishLaunching()
@@ -240,7 +261,7 @@ do {
         editor.nav.selectedSegment = 1; editor.changeSection(editor.nav)
         guard editor.inputs["DOMAIN"] != nil, let number = editor.inputs["NUMBER"] else { throw BridgeError("Required dynamic field missing from native UI") }
         number.stringValue = "UI-CHECK-2026"
-        editor.nav.selectedSegment = 2; editor.changeSection(editor.nav)
+        editor.nav.selectedSegment = model.visual ? 0 : 2; editor.changeSection(editor.nav)
         editor.nav.selectedSegment = 1; editor.changeSection(editor.nav)
         guard editor.inputs["NUMBER"]?.stringValue == "UI-CHECK-2026" else { throw BridgeError("Native UI lost edited value") }
         editor.saveInputs()
@@ -253,7 +274,7 @@ do {
     let app = NSApplication.shared; app.setActivationPolicy(.accessory)
     let delegate = NativeEditor(model: model, responseURL: URL(fileURLWithPath: args[2])); app.delegate = delegate; app.run()
 } catch {
-    if CommandLine.arguments.last == "--validate" || CommandLine.arguments.contains("--ui-check") || CommandLine.arguments.contains("--render") { fputs(String(describing: error) + "\n", stderr); exit(1) }
+    if CommandLine.arguments.last == "--validate" || CommandLine.arguments.contains("--ui-check") || CommandLine.arguments.contains("--visual-check") || CommandLine.arguments.contains("--render") { fputs(String(describing: error) + "\n", stderr); exit(1) }
     let app = NSApplication.shared; app.setActivationPolicy(.accessory); app.activate(ignoringOtherApps: true)
     let alert = NSAlert(); alert.messageText = "License Builder"; alert.informativeText = String(describing: error); alert.runModal(); exit(1)
 }

@@ -82,7 +82,7 @@ End Sub
 Private Sub STF_Manifest()
     Dim root As String, text As String, item As Variant, ids As New Collection, id As String, head As String, folder As String
     root = STF_Root()
-    For Each item In Array("contract", "invoice", "act", "contract-common")
+    For Each item In Array("contract", "invoice", "act", "contract-common", "visual-source", "visual-contract", "visual-rights", "visual-invoice-source", "visual-invoice", "visual-act-source", "visual-act")
         If STF_Exists(STF_Path(STF_Path(root, "templates"), CStr(item) & ".docx")) Then text = text & "templates" & vbTab & CStr(item) & vbTab & "templates/" & CStr(item) & ".docx" & vbLf
     Next item
     For Each item In STF_Files(STF_Path(root, "modules"))

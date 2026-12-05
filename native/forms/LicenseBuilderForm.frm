@@ -386,7 +386,7 @@ Private Sub DrawPage()
     For row = 2 To card.Tables(2).Rows.Count
         If UCase$(STF_Cell(card.Tables(2).Cell(row, 3))) = "ДА" Then selected = selected + 1
     Next row
-    mBuild.Enabled = (selected > 0 Or STF_Get(card, "assembly.article3", "no") <> "yes")
+    mBuild.Enabled = (STF_VisualActive() Or selected > 0 Or STF_Get(card, "assembly.article3", "no") <> "yes")
     FitBody y, (last > first)
     If Not mBuild.Enabled Then
         Status "Выберите хотя бы один тип прав для сборки", False
@@ -595,7 +595,7 @@ Public Sub Action(ByVal key As String)
             Me.Hide
         Case "body:archive", "body:restore"
             id = SelectedType()
-            STF_FormSetActive id, (key = "body:restore")
+            If STF_VisualActive() Then STF_VisualBlockActive id, (key = "body:restore") Else STF_FormSetActive id, (key = "body:restore")
             DrawLibrary
         Case "body:syncNow"
             mBusy = True: mBuild.Enabled = False

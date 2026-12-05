@@ -17,6 +17,7 @@ End Sub
 
 Public Sub AutoExec()
     On Error GoTo Done
+    STF_VisualContextMenus
     Set gSTFEvents = New CSTFEvents
     Set gSTFEvents.App = Word.Application
     If STF_Setting("autoSync") = "yes" Then STF_ScheduleSync
@@ -33,6 +34,19 @@ Public Sub STF_OnAction(ByVal control As Object)
     On Error GoTo Failed
     If gSTFEvents Is Nothing Then AutoExec
     Select Case control.ID
+        Case "stfVisualField": STF_VisualField
+        Case "stfVisualLink": STF_VisualLink
+        Case "stfVisualBlock": STF_VisualBlock
+        Case "stfVisualZone": STF_VisualZone
+        Case "stfVisualRemove": STF_VisualRemove
+        Case "stfVisualContract": STF_VisualContract
+        Case "stfVisualRights": STF_VisualRights
+        Case "stfVisualInvoice": STF_VisualInvoice
+        Case "stfVisualAct": STF_VisualAct
+        Case "stfVisualCheck": STF_VisualCheck
+        Case "stfVisualSource": STF_VisualOpenSource
+        Case "stfVisualBook": STF_VisualOpenRights
+        Case "stfVisualLegacy": STF_VisualLegacy
         Case "stfNew": STF_EditorOpen
         Case "stfBuild"
             If STF_Get(ActiveDocument, "kind") = "card" Then STF_Build Else STF_EditorBuild

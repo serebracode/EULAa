@@ -31,10 +31,16 @@ Public Sub STF_OpenVBAForm()
         Else
             Unload LicenseBuilderForm
             Select Case action
-                Case "create": STF_NewRight
-                Case "import": STF_ImportModule
+                Case "create"
+                    If STF_VisualActive() Then STF_VisualOpenRights Else STF_NewRight
+                Case "import"
+                    If STF_VisualActive() Then STF_VisualAttachRights Else STF_ImportModule
                 Case "edit"
                     If Not STF_ValidID(id) Then STF_Fail "Некорректный тип."
+                    If STF_VisualActive() Then
+                        STF_VisualEditBlock id
+                        Exit Sub
+                    End If
                     Documents.Open FileName:=STF_Path(STF_Path(STF_Root(), "modules"), id & ".docx"), AddToRecentFiles:=False
             End Select
             Exit Sub

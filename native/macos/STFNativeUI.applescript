@@ -30,3 +30,11 @@ on editCard(requestText)
         error errorText number errorNumber
     end try
 end editCard
+
+
+on chooseVisualField(labelsText)
+    set choices to (current application's NSString's stringWithString:labelsText)'s componentsSeparatedByString:linefeed
+    set resultValue to choose from list (choices as list) with title "Связать с полем" with prompt "Выберите поле" multiple selections allowed false
+    if resultValue is false then return ""
+    return item 1 of resultValue as text
+end chooseVisualField

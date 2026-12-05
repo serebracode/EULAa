@@ -32,11 +32,13 @@ Private Sub STF_ExpectDateError(ByVal text As String)
 End Sub
 
 Public Sub STF_RunTests()
+    Dim originalVisual As String
     Dim doc As Document, originalRoot As String, root As String, testRoot As String
     Dim whole As String, cents As String, amount As Currency, item As Variant, head As String, oldHead As String
     Dim errorNumber As Long, errorText As String, card As Document, selected As Collection, i As Long
     Dim stage As String, failureNumber As Long, fieldValues As Collection
     On Error GoTo Failed
+    originalVisual = STF_VisualProfile()
     stage = "Суммы BYN/RUB и проверки кодов"
     STF_Assert STF_MoneyWords("21001,21", "BYN") = "двадцать одна тысяча один белорусский рубль 21 копейка", "BYN, тысячи и копейки"
     STF_Assert STF_MoneyWords("0.05", "RUB") = "ноль российских рублей 05 копеек", "ноль и копейки"
@@ -84,6 +86,7 @@ Public Sub STF_RunTests()
     STF_ExpectHeadError "revision-01" & vbLf & vbLf
     STF_EditorClose
     originalRoot = GetSetting("STF License Builder", "Library", "Root", "")
+    SaveSetting "STF License Builder", "Visual", "profile", ""
     stage = "Подготовка библиотеки: " & STF_ConfigRoot()
     root = STF_Root()
     stage = "Создание тестовой папки: " & root
@@ -208,6 +211,8 @@ Public Sub STF_RunTests()
     STF_Assert InStr(doc.Content.Text, "TYPE TWO") > 0, "второй пользовательский блок"
     STF_Assert doc.Content.Font.Size = 11, "единый размер шрифта пользовательской сборки"
     doc.Close wdDoNotSaveChanges: Set doc = Nothing
+    stage = "Визуальные поля и связанные повторения"
+    STF_VisualSelfTest testRoot
     stage = "Загрузка вертикальной формы и динамических полей"
     STF_Assert STF_UnhexText(STF_HexText("Беларусь" & vbCr & "BYN" & vbTab & "RUB")) = "Беларусь" & vbCr & "BYN" & vbTab & "RUB", "обмен нативного окна"
     Load LicenseBuilderForm
@@ -219,6 +224,7 @@ Public Sub STF_RunTests()
     STF_EditorClose
     Set card = Nothing
     SaveSetting "STF License Builder", "Library", "Root", originalRoot
+    SaveSetting "STF License Builder", "Visual", "profile", originalVisual
     MsgBox "Самопроверка пройдена. Проверены суммы, подстановка полей, коды, сохранение редакций и отказ при конфликте. Проверены также связи модулей, сборка трёх секций и нумерация. Тестовые DOCX оставлены в " & testRoot & vbCr & "Проверьте отдельно реальную сборку договора, счёта и акта, нумерацию и GitHub.", vbInformation, "License Builder"
     Exit Sub
 Failed:
@@ -231,6 +237,7 @@ Failed:
     If Not card Is Nothing Then card.Close wdDoNotSaveChanges
     STF_EditorClose
     If Len(testRoot) > 0 Then SaveSetting "STF License Builder", "Library", "Root", originalRoot
+    SaveSetting "STF License Builder", "Visual", "profile", originalVisual
     On Error GoTo 0
     MsgBox "Самопроверка не пройдена." & vbCr & "Этап: " & stage & vbCr & "Ошибка " & CStr(failureNumber) & ": " & errorText, vbExclamation, "License Builder"
 End Sub

@@ -55,5 +55,5 @@ p=Path(sys.argv[1]);data=plistlib.loads(p.read_bytes())
 for component in data:component['BundleIsRelocatable']=False
 p.write_bytes(plistlib.dumps(data))
 PY_COMPONENTS
-pkgbuild --root "$stf_stage" --component-plist "$stf_output/components.plist" --scripts "$stf_installer" --identifier com.serebracode.stflicensebuilder.word --version 2.5.0 --install-location '/Library/Application Support/STFLicenseBuilder' "$stf_output/STF-License-Builder-Word.pkg"
+pkgbuild --root "$stf_stage" --component-plist "$stf_output/components.plist" --scripts "$stf_installer" --identifier com.serebracode.stflicensebuilder.word --version 2.6.0 --install-location '/Library/Application Support/STFLicenseBuilder' "$stf_output/STF-License-Builder-Word.pkg"
 echo "Built native Word template and macOS installer in $stf_output"

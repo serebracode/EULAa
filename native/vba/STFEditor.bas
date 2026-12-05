@@ -188,6 +188,10 @@ End Sub
 
 Public Function STF_ProfileContract(ByVal card As Document) As String
     Dim root As String, selected As Collection
+    If STF_VisualActive() Then
+        STF_ProfileContract = STF_VisualPath("contract")
+        Exit Function
+    End If
     root = STF_Path(STF_Root(), "templates")
     If STF_Get(card, "assembly.article3", "no") = "yes" Then
         Set selected = STF_Selected(card)
@@ -417,6 +421,12 @@ Public Sub STF_RefreshTypes()
             Next opened
             If Not alreadyOpen Then Set source = STF_OpenReadOnly(file)
             active = Trim$(STF_Get(source, "module.active", "yes"))
+            If STF_VisualActive() Then
+                If STF_Get(source, "visual.profile") <> STF_VisualProfile() Or Not STF_Contains(STF_Get(card, "visual.blocks"), id) Then active = "no"
+            Else
+                If Len(Trim$(STF_Get(source, "visual.profile"))) > 0 Then active = "no"
+            End If
+            If STF_VisualActive() And active <> "no" Then card.Tables(2).Cell(row, 4).Range.Text = STF_Get(source, "visual.order", CStr(row - 1))
             STF_Set card, "type.active." & id, active
             If active = "no" Then card.Tables(2).Cell(row, 3).Range.Text = "НЕТ"
             title = Trim$(STF_Get(source, "module.title", id))
@@ -722,6 +732,7 @@ Private Sub STF_CollectSource(ByVal source As Document, ByVal card As Document)
                 If STF_Cell(card.Tables(1).Cell(i, 3)) = key Then found = True: Exit For
             Next i
             label = Trim$(STF_Get(source, "fieldLabel." & key, key))
+            If STF_Get(source, "fieldMultiline." & key) = "yes" Then STF_Set card, "visual.multiline." & key, "yes"
             If Not found Then
                 card.Tables(1).Rows.Add
                 i = card.Tables(1).Rows.Count
@@ -740,10 +751,14 @@ Public Sub STF_CollectFields()
     Dim card As Document, source As Document, chosen As Collection, item As Variant, file As String, message As String
     Set card = STF_EditorCard()
     mRequired = "NUMBER,DATE,CURRENCY,AMOUNT,LICENSOR,LICENSEE,LICENSOR_REQUISITES,LICENSEE_REQUISITES"
+    If STF_VisualActive() Then mRequired = ""
     mTemplateRequired = mRequired
     On Error GoTo Failed
     For Each item In Array("contract-common", "invoice", "act")
         file = STF_Path(STF_Path(STF_Root(), "templates"), CStr(item) & ".docx")
+        If STF_VisualActive() Then
+            If CStr(item) = "contract-common" Then file = STF_VisualPath("contract") Else file = STF_VisualPath(CStr(item))
+        End If
         If STF_Exists(file) Then
             Set source = STF_OpenReadOnly(file)
             STF_CollectSource source, card
@@ -838,11 +853,14 @@ Public Function STF_NativeRequest(ByVal message As String, ByVal view As Long, B
     text = "LB1" & vbLf & "N" & vbTab & nonce & vbLf & "M" & vbTab & STF_HexText(message) & vbLf
     text = text & "S" & vbTab & STF_HexText(CStr(state)) & vbLf & "V" & vbTab & CStr(view) & vbLf
     text = text & "B" & vbTab & STF_HexText(mTemplateRequired) & vbLf & records
+    If STF_VisualActive() Then text = text & "Q" & vbTab & "1" & vbLf
     For row = 2 To card.Tables(1).Rows.Count
         key = STF_Cell(card.Tables(1).Cell(row, 3))
         caption = STF_Cell(card.Tables(1).Cell(row, 1))
         If key = "LICENSEE_BASIS" Then caption = "Основание полномочий (прежний шаблон)"
-        text = text & "F" & vbTab & key & vbTab & STF_HexText(caption) & vbTab & STF_HexText(STF_Cell(card.Tables(1).Cell(row, 2))) & vbLf
+        text = text & "F" & vbTab & key & vbTab & STF_HexText(caption) & vbTab & STF_HexText(STF_Cell(card.Tables(1).Cell(row, 2)))
+        If STF_Get(card, "visual.multiline." & key) = "yes" Then text = text & vbTab & "1" Else text = text & vbTab & "0"
+        text = text & vbLf
     Next row
     STF_NativeRequest = text
     Exit Function
