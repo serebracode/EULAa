@@ -19,13 +19,14 @@ class VisualTests(unittest.TestCase):
    self.assertEqual(values['VF_A'],'ООО «Пример»')
    self.assertEqual(values['VF_DOMAIN'],'example.by\rstore.example.by')
    self.assertIn('T\tweb\t0',target.read_text())
- def test_field_creation_asks_only_for_name_and_generated_identity_is_hidden(self):
+ def test_field_creation_uses_manager_instead_of_repeated_prompts(self):
   source=(ROOT/'native/vba/STFVisual.bas').read_text()
   function=source.split('Public Sub STF_VisualField()',1)[1].split('End Sub',1)[0]
-  self.assertEqual(function.count('InputBox('),1)
-  self.assertIn('key = "VF_" & VF_ID()',function)
-  self.assertIn('VF_Catalogue key, title',function)
-  self.assertNotIn('{{',function)
+  self.assertIn('STF_OpenTagManager',function)
+  self.assertNotIn('InputBox',function)
+  assign=source.split('Public Sub STF_VisualAssign(',1)[1].split('End Sub',1)[0]
+  self.assertIn('key = "VF_" & VF_ID()',assign)
+  self.assertIn('VF_Catalogue key, title',assign)
  def test_setup_clones_original_and_compilation_uses_a_separate_file(self):
   setup=(ROOT/'native/vba/STFVisual.bas').read_text()
   self.assertIn('FileCopy doc.FullName, target',setup)

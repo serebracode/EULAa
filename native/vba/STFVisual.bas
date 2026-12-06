@@ -55,15 +55,6 @@ Private Sub VF_Name(ByVal title As String)
     If Len(title) > 100 Or InStr(title, vbCr) > 0 Or InStr(title, vbLf) > 0 Or InStr(title, vbTab) > 0 Then STF_Fail "Название: одна строка, до 100 символов."
 End Sub
 
-Private Function VF_FieldKey(ByVal title As String) As String
-    Dim card As Document, i As Long, key As String
-    Set card = STF_EditorCard()
-    For i = 2 To card.Tables(1).Rows.Count
-        key = STF_Cell(card.Tables(1).Cell(i, 3))
-        If Left$(key, 3) = "VF_" And StrComp(STF_Cell(card.Tables(1).Cell(i, 1)), title, vbTextCompare) = 0 Then VF_FieldKey = key: Exit Function
-    Next i
-End Function
-
 Private Sub VF_Define(ByVal doc As Document, ByVal key As String, ByVal title As String)
     STF_Set doc, "fieldLabel." & key, title
     STF_Set doc, "fieldDefault." & key, ""
@@ -135,58 +126,15 @@ Private Sub VF_Mark(ByVal target As Range, ByVal kind As String, ByVal ref As St
 End Sub
 
 Public Sub STF_VisualField()
-    Dim title As String, key As String, target As Range
-    If Selection.Range.Start = Selection.Range.End Then STF_Fail "Сначала выделите текст, который будет заполняться."
-    If InStr(Selection.Range.Text, Chr$(7)) > 0 Then STF_Fail "Выделите текст внутри ячейки, без границы таблицы."
-    title = Trim$(InputBox("Название поля", "Сделать полем"))
-    If Len(title) = 0 Then Exit Sub
-    VF_Name title
-    key = VF_FieldKey(title)
-    If Len(key) > 0 Then
-        If MsgBox("Поле «" & title & "» уже есть. Связать выделение с ним?", vbYesNo + vbQuestion, "Связать поле") <> vbYes Then Exit Sub
-    Else
-        key = "VF_" & VF_ID()
-    End If
-    Set target = VF_WorkingRange()
-    VF_Define target.Document, key, title
-    If InStr(target.Text, vbCr) > 0 Or InStr(target.Text, vbLf) > 0 Then STF_Set target.Document, "fieldMultiline." & key, "yes"
-    VF_Mark target, "f", key, title
-    VF_Catalogue key, title
+    STF_OpenTagManager
 End Sub
 
 Public Sub STF_VisualLink()
-    Dim card As Document, labels As String, title As String, key As String, i As Long, target As Range
-    If Selection.Start = Selection.End Then STF_Fail "Выделите повторное место в тексте."
-    Set card = STF_EditorCard()
-    For i = 2 To card.Tables(1).Rows.Count
-        If Left$(STF_Cell(card.Tables(1).Cell(i, 3)), 3) = "VF_" Then
-            If Len(labels) > 0 Then labels = labels & vbLf
-            labels = labels & STF_Cell(card.Tables(1).Cell(i, 1))
-        End If
-    Next i
-    If Len(labels) = 0 Then STF_Fail "Сначала создайте хотя бы одно поле."
-#If Mac Then
-    title = AppleScriptTask("STFNativeUI.scpt", "chooseVisualField", labels)
-#Else
-    title = Trim$(InputBox("Выберите название из списка:" & vbCr & Replace(labels, vbLf, vbCr), "Связать с полем"))
-#End If
-    If Len(title) = 0 Then Exit Sub
-    key = VF_FieldKey(title)
-    If Len(key) = 0 Then STF_Fail "Выберите существующее поле."
-    Set target = VF_WorkingRange()
-    VF_Define target.Document, key, title
-    If InStr(target.Text, vbCr) > 0 Or InStr(target.Text, vbLf) > 0 Then STF_Set target.Document, "fieldMultiline." & key, "yes"
-    VF_Mark target, "f", key, title
+    STF_OpenTagManager
 End Sub
 
 Public Sub STF_VisualBlock()
-    Dim title As String, target As Range
-    If Selection.Start = Selection.End Then STF_Fail "Выделите текст блока прав."
-    title = Trim$(InputBox("Название блока", "Блок прав"))
-    If Len(title) = 0 Then Exit Sub
-    VF_Name title
-    Set target = VF_WorkingRange()
-    VF_Mark target, "b", VF_ID(), title
+    STF_OpenTagManager
 End Sub
 
 Public Sub STF_VisualZone()
@@ -406,4 +354,90 @@ Failed:
     SaveSetting "STF License Builder", "Visual", "profile", oldProfile
     On Error GoTo 0
     STF_Fail "Визуальная разметка: " & message
+End Sub
+
+' Shared operations for modeless managers. No dialogs or document switches on failure.
+Public Sub STF_VisualAssign(ByVal kind As String, ByVal title As String, Optional ByVal key As String = "")
+    Dim target As Range
+    title = Trim$(title): VF_Name title
+    If Len(title) = 0 Then STF_Fail "Введите название."
+    If kind <> "f" And kind <> "b" Then STF_Fail "Неизвестный вид метки."
+    If Selection.Start = Selection.End Then STF_Fail "Выделите текст в Word, затем нажмите кнопку здесь."
+    If InStr(Selection.Text, Chr$(7)) > 0 Then STF_Fail "Выделите текст без границы ячейки."
+    Set target = VF_WorkingRange()
+    VF_CheckNew target.Document, target, kind
+    If kind = "f" Then
+        If Len(key) = 0 Then
+            If Len(VF_LocalKey(target.Document, title)) > 0 Then STF_Fail "Такое поле уже есть. Выберите его в списке и нажмите «Связать»."
+            key = "VF_" & VF_ID()
+        Else
+            If Len(VF_LocalKey(target.Document, title)) > 0 And VF_LocalKey(target.Document, title) <> key Then STF_Fail "Название занято другим полем."
+        End If
+        VF_Define target.Document, key, title
+        If InStr(target.Text, vbCr) > 0 Or InStr(target.Text, vbLf) > 0 Then STF_Set target.Document, "fieldMultiline." & key, "yes"
+        VF_Mark target, kind, key, title
+        VF_Catalogue key, title
+        target.Document.Activate
+    Else
+        VF_Mark target, kind, VF_ID(), title
+    End If
+End Sub
+
+Private Function VF_LocalKey(ByVal doc As Document, ByVal title As String) As String
+    Dim id As Variant
+    For Each id In VF_List(doc)
+        If STF_Get(doc, "visual.kind." & CStr(id)) = "f" And StrComp(STF_Get(doc, "visual.title." & CStr(id)), title, vbTextCompare) = 0 Then
+            VF_LocalKey = STF_Get(doc, "visual.ref." & CStr(id)): Exit Function
+        End If
+    Next id
+End Function
+
+Public Sub STF_VisualRename(ByVal id As String, ByVal title As String)
+    Dim doc As Document, item As Variant, key As String, kind As String, other As String, control As Object, card As Document, i As Long
+    title = Trim$(title): VF_Name title
+    If Len(title) = 0 Then STF_Fail "Введите название."
+    Set doc = ActiveDocument
+    If doc.ReadOnly Or Not doc.Saved Then STF_Fail "Сначала сохраните документ."
+    key = STF_Get(doc, "visual.ref." & id): kind = STF_Get(doc, "visual.kind." & id)
+    If Len(key) = 0 Then STF_Fail "Метка удалена. Обновите список."
+    If kind = "z" Then STF_Fail "Место вставки переименовывать не нужно."
+    other = VF_LocalKey(doc, title)
+    If kind = "f" And Len(other) > 0 And other <> key Then STF_Fail "Название занято другим полем."
+    For Each item In VF_List(doc)
+        If STF_Get(doc, "visual.ref." & CStr(item)) = key Then
+            STF_Set doc, "visual.title." & CStr(item), title
+            For Each control In doc.ContentControls
+                If control.Tag = "LBV_" & CStr(item) Then control.Title = title
+            Next control
+        End If
+    Next item
+    If kind = "f" Then STF_Set doc, "fieldLabel." & key, title
+    doc.Save
+    If kind = "f" Then
+        Set card = STF_EditorCard()
+        For i = 2 To card.Tables(1).Rows.Count
+            If STF_Cell(card.Tables(1).Cell(i, 3)) = key Then card.Tables(1).Cell(i, 1).Range.Text = title
+        Next i
+        card.Save
+        doc.Activate
+    End If
+End Sub
+
+Public Sub STF_VisualRemoveID(ByVal id As String)
+    Dim doc As Document, item As Variant, list As String, control As Object, anchor As String
+    Set doc = ActiveDocument
+    If doc.ReadOnly Or Not doc.Saved Then STF_Fail "Сначала сохраните документ."
+    If Len(STF_Get(doc, "visual.kind." & id)) = 0 Then STF_Fail "Метка уже удалена."
+    For Each control In doc.ContentControls
+        If control.Tag = "LBV_" & id Then control.Delete False: Exit For
+    Next control
+    anchor = STF_Get(doc, "visual.anchor." & id)
+    If doc.Bookmarks.Exists(anchor) Then doc.Bookmarks(anchor).Delete
+    For Each item In VF_List(doc)
+        If Len(CStr(item)) > 0 And CStr(item) <> id Then
+            If Len(list) > 0 Then list = list & ","
+            list = list & CStr(item)
+        End If
+    Next item
+    STF_Set doc, "visual.marks", list: doc.Save
 End Sub

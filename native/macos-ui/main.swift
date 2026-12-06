@@ -220,6 +220,43 @@ final class FlippedView: NSView { override var isFlipped: Bool { true } }
 umask(0o077)
 do {
     let args = CommandLine.arguments
+    if args.count == 4 && args[1] == "--tags-check" {
+        let app = NSApplication.shared; app.setActivationPolicy(.accessory); app.finishLaunching()
+        let editor = try TagManager(folder:URL(fileURLWithPath:args[2])); editor.presentWindow = false
+        editor.applicationDidFinishLaunching(Notification(name:NSApplication.didFinishLaunchingNotification))
+        guard editor.rows.count == 3, editor.rows[0].count == 2 else { throw BridgeError("Linked fields not grouped") }
+        editor.table.selectRowIndexes(IndexSet(integer:0),byExtendingSelection:false)
+        editor.updatePlaces()
+        guard editor.places.numberOfItems == 2 else { throw BridgeError("Missing occurrences") }
+        editor.name.stringValue = "Новое поле"
+        editor.search.stringValue = "Клиент"; editor.reload()
+        guard editor.rows.count == 1, editor.name.stringValue == "Новое поле" else { throw BridgeError("Search lost draft name") }
+        editor.search.stringValue = ""; editor.reload()
+        editor.table.selectRowIndexes(IndexSet(integer:2),byExtendingSelection:false); editor.updatePlaces()
+        guard editor.buttons.first(where:{$0.identifier?.rawValue == "rename"})?.isEnabled == false, editor.buttons.first(where:{$0.identifier?.rawValue == "link"})?.isEnabled == true else { throw BridgeError("External field permissions mismatch") }
+        editor.table.selectRowIndexes(IndexSet(integer:0),byExtendingSelection:false); editor.updatePlaces()
+        editor.window.contentView?.layoutSubtreeIfNeeded()
+        guard let view = editor.window.contentView?.superview, let bitmap = view.bitmapImageRepForCachingDisplay(in:view.bounds) else { throw BridgeError("No manager layout") }
+        view.cacheDisplay(in:view.bounds,to:bitmap)
+        try bitmap.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:args[3]))
+        editor.tabs.selectedSegment = 1; editor.section()
+        guard editor.rows.count == 1, editor.buttons.first(where:{$0.identifier?.rawValue == "link"})?.isHidden == true else { throw BridgeError("Block controls mismatch") }
+        editor.tabs.selectedSegment = 2; editor.section()
+        guard editor.name.isHidden else { throw BridgeError("Zone asks for a name") }
+        editor.window.setContentSize(NSSize(width:550,height:460)); editor.window.contentView?.layoutSubtreeIfNeeded()
+        guard let root = editor.window.contentView, let body = root.subviews.first as? NSStackView else { throw BridgeError("Missing manager layout") }
+        for child in body.arrangedSubviews where !child.isHidden {
+            let rect = child.alignmentRect(forFrame:child.frame)
+            guard rect.minY >= -1, rect.maxY <= body.bounds.height + 1, rect.minX >= -1, rect.maxX <= body.bounds.width + 1 else { throw BridgeError("Manager clipped at minimum size: \(child.frame) in \(body.bounds)") }
+        }
+        editor.timer?.invalidate(); print("AppKit manager: grouped fields, occurrences, search, retained draft and sections PASS"); exit(0)
+    }
+    if args.count == 3 && args[1] == "--manager" {
+        let folder = URL(fileURLWithPath:args[2])
+        guard folder.lastPathComponent.hasPrefix("licensebuilder-tags-") else { throw BridgeError("Неверный сеанс менеджера") }
+        let app = NSApplication.shared; app.setActivationPolicy(.accessory)
+        let delegate = try TagManager(folder:folder); app.delegate = delegate; app.run(); exit(0)
+    }
     if args.count == 5 && args[1] == "--render" {
         var model = try NativeCard(String(contentsOfFile: args[2], encoding: .utf8))
         model.view = Int(args[4]) ?? 0
@@ -274,7 +311,7 @@ do {
     let app = NSApplication.shared; app.setActivationPolicy(.accessory)
     let delegate = NativeEditor(model: model, responseURL: URL(fileURLWithPath: args[2])); app.delegate = delegate; app.run()
 } catch {
-    if CommandLine.arguments.last == "--validate" || CommandLine.arguments.contains("--ui-check") || CommandLine.arguments.contains("--visual-check") || CommandLine.arguments.contains("--render") { fputs(String(describing: error) + "\n", stderr); exit(1) }
+    if CommandLine.arguments.last == "--validate" || CommandLine.arguments.contains("--ui-check") || CommandLine.arguments.contains("--visual-check") || CommandLine.arguments.contains("--render") || CommandLine.arguments.contains("--tags-check") { fputs(String(describing: error) + "\n", stderr); exit(1) }
     let app = NSApplication.shared; app.setActivationPolicy(.accessory); app.activate(ignoringOtherApps: true)
     let alert = NSAlert(); alert.messageText = "License Builder"; alert.informativeText = String(describing: error); alert.runModal(); exit(1)
 }

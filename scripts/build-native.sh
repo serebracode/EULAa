@@ -12,7 +12,7 @@ for stf_file in "$stf_repo"/native/vba/*.bas; do stf_modules+=(-m "$stf_file"); 
 for stf_file in "$stf_repo"/native/vba/*.cls; do
   if [ "$(basename "$stf_file")" != ThisDocument.cls ]; then stf_classes+=(-c "$stf_file"); fi
 done
-(cd "$stf_repo/native" && "$stf_dotnet" "$stf_output/compiler/vbamc.dll" "${stf_modules[@]}" -d "$stf_repo/native/vba/ThisDocument.cls" "${stf_classes[@]}" --form "$stf_repo/native/forms/LicenseBuilderForm.frm" -n STFLicenseBuilder --company SerebroCode -f STFLicenseBuilder.docm -o "$stf_output")
+(cd "$stf_repo/native" && "$stf_dotnet" "$stf_output/compiler/vbamc.dll" "${stf_modules[@]}" -d "$stf_repo/native/vba/ThisDocument.cls" "${stf_classes[@]}" --form "$stf_repo/native/forms/LicenseBuilderForm.frm" --form "$stf_repo/native/forms/TagManagerForm.frm" -n STFLicenseBuilder --company SerebroCode -f STFLicenseBuilder.docm -o "$stf_output")
 "$stf_python" "$stf_repo/scripts/package-native.py" "$stf_output/STFLicenseBuilder.docm" "$stf_output/STFLicenseBuilder.dotm"
 osacompile -o "$stf_output/STFSync.scpt" "$stf_repo/native/macos/STFSync.applescript"
 osacompile -o "$stf_output/STFNativeUI.scpt" "$stf_repo/native/macos/STFNativeUI.applescript"
@@ -55,5 +55,5 @@ p=Path(sys.argv[1]);data=plistlib.loads(p.read_bytes())
 for component in data:component['BundleIsRelocatable']=False
 p.write_bytes(plistlib.dumps(data))
 PY_COMPONENTS
-pkgbuild --root "$stf_stage" --component-plist "$stf_output/components.plist" --scripts "$stf_installer" --identifier com.serebracode.stflicensebuilder.word --version 2.6.0 --install-location '/Library/Application Support/STFLicenseBuilder' "$stf_output/STF-License-Builder-Word.pkg"
+pkgbuild --root "$stf_stage" --component-plist "$stf_output/components.plist" --scripts "$stf_installer" --identifier com.serebracode.stflicensebuilder.word --version 2.7.0 --install-location '/Library/Application Support/STFLicenseBuilder' "$stf_output/STF-License-Builder-Word.pkg"
 echo "Built native Word template and macOS installer in $stf_output"

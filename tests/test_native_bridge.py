@@ -55,5 +55,5 @@ class NativeBridgeTests(unittest.TestCase):
   self.assertIn('dictionaryWithObject:448',s);self.assertIn('dictionaryWithObject:384',s)
   line=next(l for l in s.splitlines() if 'do shell script ' in l)
   self.assertIn('quoted form of requestPath',line);self.assertNotIn('requestText',line)
-  self.assertEqual(s.count('removeItemAtPath:folderPath'),2)
+  self.assertEqual(s.split('end editCard',1)[0].count('removeItemAtPath:folderPath'),2)
 if __name__=='__main__':unittest.main(verbosity=2)

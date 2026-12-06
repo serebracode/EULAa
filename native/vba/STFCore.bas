@@ -34,6 +34,7 @@ Public Sub STF_OnAction(ByVal control As Object)
     On Error GoTo Failed
     If gSTFEvents Is Nothing Then AutoExec
     Select Case control.ID
+        Case "stfTagManager": STF_OpenTagManager
         Case "stfVisualField": STF_VisualField
         Case "stfVisualLink": STF_VisualLink
         Case "stfVisualBlock": STF_VisualBlock

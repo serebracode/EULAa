@@ -2,6 +2,7 @@ Option Explicit
 Public WithEvents Choice As MSForms.CheckBox
 Public WithEvents Editor As MSForms.TextBox
 Public WithEvents Selector As MSForms.ComboBox
+Public WithEvents List As MSForms.ListBox
 Public WithEvents Button As MSForms.CommandButton
 Public Host As Object
 Public Key As String
@@ -24,7 +25,12 @@ Private Sub Button_Click()
     Host.Action Key
 End Sub
 
+Private Sub List_Click()
+    Host.MarkSelected
+End Sub
+
 Public Sub Disconnect()
+    Set List = Nothing
     Set Choice = Nothing
     Set Editor = Nothing
     Set Selector = Nothing
