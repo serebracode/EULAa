@@ -1,0 +1,71 @@
+{
+  "snapshotDate": "2026-12-07",
+  "files": [
+    {
+      "path": "LICENSE.md",
+      "url": "https://raw.githubusercontent.com/OfficeDev/office-js/release/LICENSE.md",
+      "sha256": "700a09a708d866b31dc0a44f3dbc54e2ebd65ead75242a6ae8292f054a37cb60",
+      "bytes": 10710
+    },
+    {
+      "path": "ariatelemetry/aria-web-telemetry.js",
+      "url": "https://officeapis.public.onecdn.static.microsoft/1/ariatelemetry/aria-web-telemetry.js",
+      "sha256": "4b01583f47575a9b732d2cb98e019066e540f653cae5db198fb45e19b9e3a860",
+      "bytes": 43452
+    },
+    {
+      "path": "en-us/office_strings.js",
+      "url": "https://officeapis.public.onecdn.static.microsoft/1/en-us/office_strings.js",
+      "sha256": "965d0d402fc9af7ab483f5de6ca33f64eb48b71d45f57553ba1260f66f822092",
+      "bytes": 21387
+    },
+    {
+      "path": "microsoftajax.js",
+      "url": "https://officeapis.public.onecdn.static.microsoft/1/microsoftajax.js",
+      "sha256": "869da3083deea5922404c5f91cfca641116e0caa0214c837efdfac0b0c3a5978",
+      "bytes": 99358
+    },
+    {
+      "path": "o15apptofilemappingtable.js",
+      "url": "https://officeapis.public.onecdn.static.microsoft/1/o15apptofilemappingtable.js",
+      "sha256": "2cf6e909da5391f513f14379c3ba86fe888f083d9f8205bcc7bd91cde3d9b522",
+      "bytes": 170827
+    },
+    {
+      "path": "office.js",
+      "url": "https://officeapis.public.onecdn.static.microsoft/1/office.js",
+      "sha256": "133033c3878d2e52f7860268118dcf99c92830a8662fd62a4f550d8b2ebba11c",
+      "bytes": 70601
+    },
+    {
+      "path": "ru-ru/office_strings.js",
+      "url": "https://officeapis.public.onecdn.static.microsoft/1/ru-ru/office_strings.js",
+      "sha256": "105f2ec60e89d062d9d9d80b951885e2ad00e8483f8dc0f2d46a0f1e191a8476",
+      "bytes": 32241
+    },
+    {
+      "path": "telemetry/oteljs_agave.js",
+      "url": "https://officeapis.public.onecdn.static.microsoft/1/telemetry/oteljs_agave.js",
+      "sha256": "f452e6287dafd3b632cbff8533ed5dfc2f6f476c8672b468cf6dcfe321b8c889",
+      "bytes": 73679
+    },
+    {
+      "path": "word-mac-16.00.js",
+      "url": "https://officeapis.public.onecdn.static.microsoft/1/word-mac-16.00.js",
+      "sha256": "ac37a556802de3aea00357d40d217cccdf0d53073b334ba4e3b83d3815b75de1",
+      "bytes": 1633131
+    },
+    {
+      "path": "word-win32-16.00.js",
+      "url": "https://officeapis.public.onecdn.static.microsoft/1/word-win32-16.00.js",
+      "sha256": "cde39dd6b9b5c0762ccc5d0675eb62a893e494c9011010fd1b0da3b810773646",
+      "bytes": 216041
+    },
+    {
+      "path": "word-win32-16.01.js",
+      "url": "https://officeapis.public.onecdn.static.microsoft/1/word-win32-16.01.js",
+      "sha256": "358f95e70e170ca5e24625efe199c1c22dba1415b7f91c0c45854613590298c8",
+      "bytes": 1629715
+    }
+  ]
+}
