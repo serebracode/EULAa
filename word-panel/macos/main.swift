@@ -11,7 +11,10 @@ do {
         case "--smoke-app":
             guard arguments.count == 3 else { throw problem("arguments", "Нужна временная библиотека.") }
             let root = URL(fileURLWithPath: arguments[2]).resolvingSymlinksInPath()
-            guard root.path.hasPrefix("/private/tmp/lb-word-smoke-"), root.lastPathComponent == "library",
+            let scratch = root.deletingLastPathComponent()
+            let temporary = URL(fileURLWithPath: "/private/tmp").resolvingSymlinksInPath()
+            guard scratch.deletingLastPathComponent().path == temporary.path,
+                  scratch.lastPathComponent.hasPrefix("lb-word-smoke-"), root.lastPathComponent == "library",
                   FileManager.default.fileExists(atPath: root.appendingPathComponent("state/selftest.json").path)
             else { throw problem("arguments", "Не найдена тестовая библиотека.") }
             smokeLibrary = root

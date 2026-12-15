@@ -3,7 +3,7 @@
 A copy of the real template is opened in Word. The pane inside Word — driven as a user drives
 it, through the self-check the helper opens for a script — marks a field, links its second
 occurrence, assigns the place of article 3 and saves the template. Then a licence is filled in;
-when the checks pass, it is built into three documents, which are read back and rendered page
+when the checks pass, it is built into one document, which are read back and rendered page
 by page.
 
 Nothing of the user's is touched. The helper works on a scratch library; the template is a
@@ -185,7 +185,7 @@ def matches_document(path):
 
 def opened_outputs(built, before):
     current = documents()
-    return (len(built) == 3 and not set(built).intersection(before)
+    return (len(built) == 1 and not set(built).intersection(before)
             and all(current.count(label) == 1 and matches_document(path)
                     for label, path in built.items()))
 
@@ -316,7 +316,12 @@ def start_helper(library, by_script):
         PROCESSES.append(subprocess.Popen([str(HELPER), *args], stdout=log, stderr=subprocess.STDOUT,
                                           env=dict(os.environ, LB_TRACE='1')))
     wanted = library.resolve()
-    until(lambda: api('status', seconds=10)[1].get('library') and Path(api('status', seconds=10)[1]['library']).resolve() == wanted, 'the helper to serve the scratch library', 60)
+    def ready():
+        if PROCESSES[-1].poll() is not None:
+            return 'exited'
+        return Path(api('status', seconds=10)[1].get('library', '')).resolve() == wanted
+    if until(ready, 'the helper to serve the scratch library', 60) == 'exited':
+        raise Smoke('Helper exited before startup. See ' + str(WORK / 'helper.log'))
 
 
 def stop_own_helper():
@@ -532,7 +537,7 @@ def run(by_script, keep, template):
             raise Halt('the checks of the form did not pass, so nothing was built')
 
         before_build = documents()
-        expected_names = {f"{title} {fill['NUMBER']}.docx" for title in ('Договор', 'Счёт', 'Акт')}
+        expected_names = {f"Договор {fill['NUMBER']}.docx"}
         if not by_script and expected_names.intersection(before_build):
             raise Smoke('A document with a test output name is already open. Build skipped.')
         click('[data-action="prepare"]')
@@ -547,15 +552,15 @@ def run(by_script, keep, template):
         built = {key: path for key, path in files_of(folder).items()
                  if key.endswith('.docx') and not key.startswith('~$')}
         files = sorted(built)
-        step(result['documents'] == ['Договор', 'Счёт', 'Акт'] and len(files) == 3, 'Договор, счёт и акт are built into the library', '%s: %s' % (folder.name, ', '.join(files)))
+        step(result['documents'] == ['Договор', 'Счёт', 'Акт'] and len(files) == 1, 'Договор, счёт и акт are built into the library', '%s: %s' % (folder.name, ', '.join(files)))
         if by_script:
             step(not result['opened'], 'The scripted helper writes files without opening them')
         else:
             step(result.get('opened') is True and set(built) == expected_names,
-                 'The app requested all three results in Word', files)
-            until(lambda: opened_outputs(built, before_build), 'Word to open the three exact output paths', 60)
+                 'The app requested one combined file in Word', files)
+            until(lambda: opened_outputs(built, before_build), 'Word to open the exact combined output path', 60)
             OPENED.extend(built.values())
-            step(True, 'Word opened all three new documents from the test library', files)
+            step(True, 'Word opened one new combined document from the test library', files)
 
         # 7. Read back: what the files say, and what Word shows of them.
         contract = next(path for label, path in built.items() if label.startswith('Договор'))
@@ -564,7 +569,15 @@ def run(by_script, keep, template):
         step(all(item in body for item in checked) and 'LBV_' not in body and 'LBP_' not in body, 'The contract says what was filled in', [item for item in checked if item not in body])
         zone = [control for control in controls(contract) if control['tag'] == 'LBP_RIGHTS_ARTICLE_3']
         held = sum(paragraphs_of(library / 'rights' / (right + '.docx')) for right in RIGHTS)
-        sums = [label for label, path in built.items() if not label.startswith('Договор') and '1200,50' in text_of(path) and 'одна тысяча двести белорусских рублей 50 копеек' in text_of(path)]
+        sections = [[]]
+        for node in E.fromstring(package(contract)['word/document.xml']).find('{%s}body' % W):
+            sections[-1].append(said(node))
+            if node.find('{%s}pPr/{%s}sectPr' % (W, W)) is not None:
+                sections.append([])
+        texts = [''.join(part) for part in sections]
+        step(len(texts) == 3 and fill['NUMBER'] in texts[0] and 'СФ-2026-007' in texts[1]
+             and '15.12.2026' in texts[2], 'One DOCX contains contract, invoice and act in order')
+        sums = [label for label, part in zip(['Счёт', 'Акт'], texts[1:]) if '1200,50' in part and 'одна тысяча двести белорусских рублей 50 копеек' in part]
         step(bool(zone) and zone[0]['paragraphs'] == held and zone[0]['numbered'] and len(sums) == 2, 'Article 3 holds the two chosen blocks as one list; the sum is in the invoice and the act',
               '%s paragraphs of %s; the sum is in: %s' % (zone[0]['paragraphs'] if zone else 0, held, ', '.join(sums)))
         pages = OUT_RUN / 'pages'

@@ -10,13 +10,13 @@ spec.loader.exec_module(smoke)
 
 
 class PaneResponseTests(unittest.TestCase):
-    def test_auto_open_needs_three_new_documents_at_the_exact_paths(self):
-        built = {label: Path('/private/tmp/run') / label for label in ('Договор.docx', 'Счёт.docx', 'Акт.docx')}
+    def test_auto_open_needs_one_new_document_at_the_exact_path(self):
+        built = {label: Path('/private/tmp/run') / label for label in ('Договор.docx',)}
         with patch.object(smoke, 'documents', return_value=list(built)) as docs, \
                 patch.object(smoke, 'osa', side_effect=lambda _, label: str(built[label])) as query:
             self.assertTrue(smoke.opened_outputs(built, ['other.docx']))
-            self.assertFalse(smoke.opened_outputs(built, ['Счёт.docx']))
-            docs.return_value = list(built)[:2]
+            self.assertFalse(smoke.opened_outputs(built, ['Договор.docx']))
+            docs.return_value = []
             self.assertFalse(smoke.opened_outputs(built, []))
             docs.return_value = list(built)
             query.side_effect = lambda _, label: '/private/tmp/other/' + label
@@ -27,6 +27,7 @@ class PaneResponseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root, patch.object(smoke, 'WORK', Path(root)), \
                 patch.object(smoke, 'PROCESSES', []), patch.object(smoke.subprocess, 'Popen') as launch, \
                 patch.object(smoke.subprocess, 'run') as command, patch.object(smoke, 'api', return_value=(200, {'library': root})):
+            launch.return_value.poll.return_value = None
             smoke.start_helper(Path(root), False)
             self.assertEqual(launch.call_args.args[0], [str(smoke.HELPER), '--smoke-app', root])
             launch.return_value.poll.return_value = None

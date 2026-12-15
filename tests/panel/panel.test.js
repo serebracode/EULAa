@@ -49,7 +49,7 @@ test('the pane in a browser, with Word imitated', async t => {
     assert.ok(s.log.requests.every(url => url.startsWith(s.origin)), 'nothing is asked of any other computer');
   });
 
-  await t.test('a licence is filled in, checked and built into three documents', async () => {
+  await t.test('a licence is filled in, checked and built into one DOCX', async () => {
     const fill = {
       NUMBER: 'СТФ-2026-042', DATE: '2 декабря 2026 года', FONT_NAME: 'Example Sans', LICENSEE: 'ООО «Ромашка»',
       LICENSEE_REPRESENTATIVE: 'директора Иванова Ивана Ивановича', LICENSEE_AUTHORITY: 'Устава',
@@ -90,7 +90,7 @@ test('the pane in a browser, with Word imitated', async t => {
     const folder = path.join(s.library, 'output', folders[0]);
     // macOS keeps a name decomposed on disk; the pane composes it as one character.
     const names = files => files.map(name => name.normalize('NFC')).sort();
-    assert.deepEqual(names(fs.readdirSync(folder)), ['Акт СТФ-2026-042.docx', 'Договор СТФ-2026-042.docx', 'Счёт СТФ-2026-042.docx']);
+    assert.deepEqual(names(fs.readdirSync(folder)), ['Договор СТФ-2026-042.docx']);
     const contract = await textOf(path.join(folder, 'Договор СТФ-2026-042.docx'));
     // The date takes the shape of the blank of each document.
     for (const expected of ['СТФ-2026-042', '«2» декабря 2026 года', 'ООО «Ромашка»', 'действующего на основании Устава']) assert.ok(contract.includes(expected), 'the contract says ' + expected);
@@ -104,10 +104,22 @@ test('the pane in a browser, with Word imitated', async t => {
     assert.deepEqual([...new Set(zone.paragraphs.map(itemOf))], ['4/1']);
     const paragraphsOf = async block => (await LB.docx.describeBlock(await LB.docx.open(read('rights/' + block + '.docx')))).paragraphs;
     assert.equal(zone.paragraphs.length, (await paragraphsOf('bazovaya-offline')) + (await paragraphsOf('veb-offline')), 'article 3 holds the paragraphs of the chosen blocks and nothing else');
-    const invoice = await textOf(path.join(folder, 'Счёт СТФ-2026-042.docx'));
+    const doc = (await LB.docx.open(bytes(path.join(folder, 'Договор СТФ-2026-042.docx')))).doc;
+    const sections = [''];
+    for (const node of X.children(X.first(doc, 'w:document', 'w:body'))) {
+      sections[sections.length - 1] += X.textOf(node, true);
+      if (X.first(node, 'w:pPr', 'w:sectPr')) sections.push('');
+    }
+    assert.equal(sections.length, 3);
+    const feeTables = X.findAll(doc, node => node.name === 'w:tbl' && X.textOf(node).includes('вознаграждения'));
+    assert.equal(feeTables.length, 2);
+    for (const table of feeTables) {
+      const grid = X.children(X.first(table, 'w:tblGrid'), 'w:gridCol');
+      assert.deepEqual(grid.map(col => X.attr(col, 'w:w')), ['421', '2693', '3637', '2600']);
+    }
+    const [, invoice, act] = sections;
     for (const expected of ['03.12.2026', 'СФ-2026-007', 'СТФ-2026-042']) assert.ok(invoice.includes(expected), 'the invoice says ' + expected);
     // The sum in digits and in words is where the templates have it: the invoice and the act.
-    const act = await textOf(path.join(folder, 'Акт СТФ-2026-042.docx'));
     assert.match(act, /15\.12\.2026/);
     for (const [title, text] of [['invoice', invoice], ['act', act]]) {
       assert.ok(text.includes('1200,50'), title + ' says the sum in digits');
@@ -127,16 +139,16 @@ test('the pane in a browser, with Word imitated', async t => {
     assert.equal(state.notice.kind, 'success');
     // The helper started by a script only writes the documents: the pane does not say they were opened.
     assert.equal(state.view.built.opened, false);
-    assert.doesNotMatch(state.notice.message, /открыты в Word/);
+    assert.doesNotMatch(state.notice.message, /открыт в Word/);
     // Built again as it is, a document is the same file: nothing is put beside it.
-    assert.deepEqual(names(fs.readdirSync(folder)), ['Акт СТФ-2026-042.docx', 'Договор СТФ-2026-042.docx', 'Счёт СТФ-2026-042.docx']);
+    assert.deepEqual(names(fs.readdirSync(folder)), ['Договор СТФ-2026-042.docx']);
     // Built again with other rights, the documents that change keep their earlier version beside them.
     await s.act({ do: 'check', selector: '#r-veb-offline', value: false });
     await s.act({ do: 'click', selector: '[data-action="prepare"]' });
     await s.act({ do: 'click', selector: '[data-action="build"]' });
     const again = names(fs.readdirSync(folder));
-    assert.deepEqual(again.filter(name => !name.includes('предыдущая версия')), ['Акт СТФ-2026-042.docx', 'Договор СТФ-2026-042.docx', 'Счёт СТФ-2026-042.docx']);
-    assert.equal(again.filter(name => name.includes('предыдущая версия 2')).length, 3, again.join(' | '));
+    assert.deepEqual(again.filter(name => !name.includes('предыдущая версия')), ['Договор СТФ-2026-042.docx']);
+    assert.equal(again.filter(name => name.includes('предыдущая версия 2')).length, 1, again.join(' | '));
     assert.equal((await textOf(path.join(folder, 'Договор СТФ-2026-042.docx'))).includes(web), false, 'the new contract has only the rights chosen now');
     const earlier = again.find(name => name.startsWith('Договор') && name.includes('предыдущая версия'));
     assert.ok((await textOf(path.join(folder, earlier))).includes(web), 'the earlier version still has them');

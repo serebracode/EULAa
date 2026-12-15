@@ -125,7 +125,7 @@
       <details class="more"><summary>Поля как они будут записаны (${review.fields.length})</summary>
         <dl class="facts">${review.fields.map(entry => `<div><dt>${esc(entry.label)}</dt><dd>${esc(entry.value).replace(/\n/g, '<br>')}</dd></div>`).join('')}</dl>
       </details>
-      <button type="button" class="btn primary" data-action="build">${icon('document')}Собрать документы</button>
+      <button type="button" class="btn primary" data-action="build">${icon('document')}Собрать один DOCX</button>
     </div>`;
   }
 
@@ -133,7 +133,7 @@
     const review = state.verdict && state.verdict.ok ? state.verdict.review : null, built = state.built;
     return `<section class="section" id="build" aria-labelledby="h-build">
       <div class="section-head"><h2 id="h-build">Сборка</h2></div>
-      ${built ? `<div class="result">${icon('check')}<div><p><strong>Собраны: ${built.documents.map(esc).join(', ')}</strong></p><p class="help">Папка: ${esc(built.folder)}</p><p class="help">${built.opened === false ? 'Документы лежат в папке библиотеки.' : 'Документы открыты в Word.'}</p><button type="button" class="btn" data-action="show-folder">${icon('folder')}Показать папку</button></div></div>` : ''}
+      ${built ? `<div class="result">${icon('check')}<div><p><strong>В одном DOCX — ${built.documents.map(esc).join(', ')}</strong></p><p class="help">Папка: ${esc(built.folder)}</p><p class="help">${built.opened === false ? 'Файл сохранён в папке библиотеки.' : 'Файл открыт в Word.'}</p><button type="button" class="btn" data-action="show-folder">${icon('folder')}Показать папку</button></div></div>` : ''}
       ${review ? reviewBlock(review) : `<p class="help">${state.verdict ? 'Проверка не пройдена: сначала устраните то, что перечислено выше.' : ''}</p>`}
     </section>`;
   }
@@ -194,11 +194,11 @@
       state.verdict = result;
       if (!result.ok) throw new LB.LbError('build', 'Документы не собраны: посмотрите раздел «Проверка».');
       const number = Panel.fileName(state.form.values.NUMBER);
-      const files = result.documents.map(document => ({ name: [document.title, number].filter(Boolean).join(' ') + '.docx', content: Panel.encode(document.bytes) }));
+      const files = [{ name: ['Договор', number].filter(Boolean).join(' ') + '.docx', content: Panel.encode(await LB.docx.combine(result.documents)) }];
       const reply = await Panel.api('library/output', { folder: result.folder, files, open: true });
       // The helper says whether it opened the documents: one started by a script only writes them.
       state.built = { folder: 'output/' + result.folder, documents: result.documents.map(document => document.title), opened: reply.opened === true };
-      Panel.notify(`Собраны: ${state.built.documents.join(', ')}. ${state.built.opened ? 'Они открыты в Word.' : 'Они лежат в папке библиотеки.'}`, 'success');
+      Panel.notify(`В одном DOCX — ${state.built.documents.join(', ')}. ${state.built.opened ? 'Файл открыт в Word.' : 'Файл сохранён в папке библиотеки.'}`, 'success');
     },
     'show-folder': target => Panel.api('library/open', { dir: state.built.folder, reveal: true }),
     goto: target => { moveTo('f-' + target.dataset.key); return false; },

@@ -386,7 +386,7 @@
       if (rel) {
         const type = X.attr(rel, 'Type'), target = X.attr(rel, 'Target'), mode = X.attr(rel, 'TargetMode');
         const present = this.pkg.root('word/_rels/document.xml.rels');
-        const same = X.children(present, 'Relationship').find(node => X.attr(node, 'Type') === type && X.attr(node, 'Target') === target && (X.attr(node, 'TargetMode') || '') === (mode || ''));
+        const same = mode === 'External' && X.children(present, 'Relationship').find(node => X.attr(node, 'Type') === type && X.attr(node, 'Target') === target && X.attr(node, 'TargetMode') === mode);
         result = same ? X.attr(same, 'Id') : null;
         if (!same) {
           const own = documentRels(this.pkg);
@@ -417,7 +417,6 @@
     }
 
     copyTypes(source, from, name) {
-      if (from === name) return;
       const own = this.pkg.root('[Content_Types].xml'), foreign = source.root('[Content_Types].xml');
       if (!foreign) return;
       const override = X.children(foreign, 'Override').find(node => X.attr(node, 'PartName') === '/' + from);
@@ -450,7 +449,7 @@
       if (cache.has(styleId)) return cache.get(styleId);
       const foreign = source.root('word/styles.xml');
       const definition = foreign && X.children(foreign, 'w:style').find(node => X.attr(node, 'w:styleId') === styleId);
-      let result = null;
+      let result = definition ? styleId : null;
       const present = definition && this.pkg.root('word/styles.xml');
       if (definition && !(present && X.children(present, 'w:style').some(node => X.attr(node, 'w:styleId') === styleId))) {
         const own = ensurePart(this.pkg, 'word/styles.xml', `${HEAD}<w:styles xmlns:w="${W_NS}"/>`);
@@ -687,5 +686,65 @@
     return { bytes: await LB.zip.writeZip(pkg.entries()), report, text: X.textOf(pkg.doc, true) };
   }
 
-  Object.assign(LB, { docx: { FIELD, ZONE, LB_NS, open, Package, controls, metadata, setMetadata, describeTemplate, describeBlock, paragraphsText, fingerprint, scan, listModeFor, build, titled, nextId, Assembly } });
+  // Only the original STF fee grid. Keep the table width and merged total cell aligned.
+  function fitFeeColumn(table) {
+    const grid = X.first(table, 'w:tblGrid');
+    const cols = grid && X.children(grid, 'w:gridCol');
+    if (!cols || cols.map(col => X.attr(col, 'w:w')).join() !== '421,2693,4252,1985') return;
+    const rows = X.children(table, 'w:tr');
+    if (!rows.length || !X.textOf(rows[0]).includes('вознаграждения')) return;
+    const widths = [421, 2693, 3637, 2600];
+    cols.forEach((col, i) => X.setAttr(col, 'w:w', String(widths[i])));
+    for (const row of rows) {
+      let start = 0;
+      for (const cell of X.children(row, 'w:tc')) {
+        const end = start + (Number(val(X.first(cell, 'w:tcPr', 'w:gridSpan'))) || 1);
+        const width = X.first(cell, 'w:tcPr', 'w:tcW');
+        if (width && X.attr(width, 'w:type') === 'dxa') {
+          X.setAttr(width, 'w:w', String(widths.slice(start, end).reduce((a, b) => a + b, 0)));
+        }
+        start = end;
+      }
+    }
+  }
+
+  // Word stores the previous section's layout on its closing paragraph.
+  async function combine(documents) {
+    const pkg = await open(documents[0].bytes);
+    const body = bodyOf(pkg.touch('word/document.xml'));
+    const assembly = new Assembly(pkg);
+    for (const document of documents.slice(1)) {
+      const source = await open(document.bytes);
+      for (const [key, value] of source.root('word/document.xml').attributes) {
+        if (key.startsWith('xmlns:') && !X.attr(body.parent, key)) X.setAttr(body.parent, key, value);
+      }
+      const previous = X.first(body, 'w:sectPr') || X.element('w:sectPr');
+      if (previous.parent) X.detach(previous);
+      const last = X.children(body).at(-1);
+      const end = last && last.name === 'w:p' && !X.first(last, 'w:pPr', 'w:sectPr')
+        ? last : X.append(body, X.element('w:p'));
+      let props = X.first(end, 'w:pPr');
+      if (!props) {
+        props = X.element('w:pPr');
+        if (end.children.length) X.insertBefore(end, props, end.children[0]); else X.append(end, props);
+      }
+      X.append(props, previous);
+      for (const node of assembly.importBlock(source, 'keep')) {
+        if (node.name === 'w:tbl') fitFeeColumn(node);
+        X.append(body, node);
+      }
+      const layout = X.first(bodyOf(source.doc), 'w:sectPr');
+      const section = layout ? X.clone(layout) : X.element('w:sectPr');
+      const type = X.first(section, 'w:type');
+      if (type) X.setAttr(type, 'w:val', 'nextPage');
+      for (const ref of X.children(section)) {
+        const id = X.attr(ref, 'r:id');
+        if (id) X.setAttr(ref, 'r:id', assembly.relationship(source, id));
+      }
+      X.append(body, section);
+    }
+    return LB.zip.writeZip(pkg.entries());
+  }
+
+  Object.assign(LB, { docx: { FIELD, ZONE, LB_NS, open, Package, controls, metadata, setMetadata, describeTemplate, describeBlock, paragraphsText, fingerprint, scan, listModeFor, build, combine, titled, nextId, Assembly } });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
