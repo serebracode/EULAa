@@ -1,5 +1,7 @@
 # EULAa
 
+**Русский** · [English](README.md)
+
 Автор — Denis Serebryakov · [SerebroCode](https://serebryakov.com)
 
 EULAa — локальная надстройка Word для разметки DOCX-шаблонов, выбора блоков прав и сборки договора, счёта и акта **в один DOCX**. Помощник сразу открывает готовый документ в Word.

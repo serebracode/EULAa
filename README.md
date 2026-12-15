@@ -1,5 +1,7 @@
 # EULAa
 
+[Русский](README.ru.md) · **English**
+
 By Denis Serebryakov · [SerebroCode](https://serebryakov.com)
 
 EULAa is a local Word add-in for marking DOCX templates, choosing rights blocks, and assembling the contract, invoice, and acceptance certificate into **one DOCX file**. The helper opens the finished document in Word.
