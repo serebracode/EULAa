@@ -58,6 +58,8 @@ p { margin: 0; }
 #view:focus { outline: none; }
 .foot { display: flex; align-items: center; gap: var(--space); padding-top: 8px; padding-bottom: 8px; border-top: 1px solid var(--stroke); }
 .foot-path { font-size: var(--caption); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; flex: 1; min-width: 0; }
+.credit { flex: none; color: var(--fg-muted); font-size: 10px; text-decoration: none; }
+.credit:hover { color: var(--brand-fg); text-decoration: underline; }
 .page-head { margin-bottom: var(--block); }
 .page-head + .section { padding-top: 0; }
 .section > .field:last-child { margin-bottom: 0; }
@@ -217,6 +219,7 @@ dialog .choices { margin-bottom: var(--block); }
 #language { width: 63px; min-height: var(--compact); padding: 2px 16px 2px 4px; font-size: var(--caption); background-position: calc(100% - 10px) 11px, calc(100% - 6px) 11px; }
 .brand .state { min-width: 0; overflow-wrap: anywhere; }
 .brand-name { flex: none; }
+.logo { display: block; width: 20px; height: 20px; border-radius: 4px; object-fit: cover; }
 .hint { color: var(--brand-fg); border: 1px solid var(--stroke); border-radius: 50%; width: 20px; height: 20px; padding: 0; line-height: 18px; margin-inline-start: 4px; background: var(--bg); font: inherit; font-size: var(--caption); font-weight: 600; cursor: help; vertical-align: middle; }
 .hint:hover, .hint[aria-expanded=true] { background: var(--brand-soft); border-color: currentColor; }
 #hint-popup { position: fixed; z-index: 8; inset-inline: var(--pad); max-height: 45vh; overflow: auto; padding: 8px 12px; border: 1px solid var(--stroke); border-radius: 8px; background: var(--bg); color: var(--fg); box-shadow: 0 4px 16px #0002; overflow-wrap: anywhere; }

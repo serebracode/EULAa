@@ -60,6 +60,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 Denis Serebryakov · SerebroCode · serebryakov.com</string>
   <key>LSMinimumSystemVersion</key><string>$minimum</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>

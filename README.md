@@ -1,92 +1,82 @@
-# License Builder для Microsoft Word
+# License Builder for Microsoft Word
 
-License Builder — локальная надстройка для Word: она размечает DOCX-шаблоны, позволяет выбрать заранее подготовленные блоки прав и собирает договор, счёт и акт **в один итоговый DOCX**, который помощник сразу открывает в Word.
+By Denis Serebryakov · [SerebroCode](https://serebryakov.com)
 
-Главный текущий интерфейс — Office.js-панель в Word на macOS. VBA/DOTM остаётся отдельным резервным интерфейсом. Electron, Vercel и обязательный сервер не используются.
+License Builder is a local Word add-in for marking DOCX templates, choosing rights blocks, and assembling the contract, invoice, and acceptance certificate into **one DOCX file**. The helper opens the finished document in Word.
 
-## Что проверено
+The current interface is an Office.js task pane for Word on macOS. VBA/DOTM remains a separate fallback. Electron, Vercel, and a mandatory online service are not used.
 
-- Word для Mac 16.115.3: разметка шаблона, выбор блоков прав, сборка одного файла и автоматическое открытие результата.
-- В итоговом файле: договор — страницы 1–8, счёт — страница 9, акт — страница 10; разделы разделены разрывами страниц.
-- Суммы и суммы прописью проверены в счёте и акте; проверены зависимости прав, поля, нумерация и экспорт Word в PDF.
-- Автоматические тесты: **104 PASS**.
+## Verified
 
-Это не означает поддержку Windows, Pages или Google Docs. Эти интеграции пока не реализованы.
+- Word for Mac 16.115.3 completed template marking, rights selection, one-file assembly, and automatic opening.
+- The output contains contract pages 1–8, invoice page 9, and acceptance certificate page 10, separated by page breaks.
+- Amounts, amount-in-words, field checks, rights dependencies, numbering, and Word PDF export were checked.
+- Automated pane tests pass in Russian and English at 320 and 480 px, in light and dark themes.
 
-## Быстрый старт на Mac
+Windows, Pages, and Google Docs integrations are not implemented yet.
 
-1. Соберите или возьмите локальный пакет `release/word-panel/License Builder for Word.pkg`.
-2. Откройте пакет двойным щелчком и установите приложение. Терминал для установки не нужен.
-3. Запустите `License Builder Helper.app` из «Программ» и нажмите «Подключить Word». Разрешите macOS доступ только для ожидаемого приложения.
-4. Перезапустите Word с сохранёнными документами. Откройте DOCX-шаблон с локальной надстройкой License Builder.
-5. Во вкладке настройки разметьте поля и место статьи 3. Сохраните шаблон в локальную библиотеку.
-6. Во вкладке «Лицензия» отметьте нужные блоки прав, заполните поля, нажмите «Проверить», затем «Собрать один DOCX».
-7. Помощник сохранит и откроет файл `Договор <номер>.docx` в подпапке `output` библиотеки. Внутри будут последовательно договор, счёт и акт.
+## Quick start on macOS
 
-Подробная инструкция: [docs/quick-start.md](docs/quick-start.md). Установка и фоновый запуск: [docs/word-installer.md](docs/word-installer.md).
+1. Build or open `release/word-panel/License Builder for Word.pkg`.
+2. Install it by double-clicking the package.
+3. Launch `License Builder Helper.app` from Applications and choose **Connect Word**.
+4. Restart Word with documents saved, then open a DOCX template.
+5. Mark fields and the Article 3 insertion point in the Template tab. Save the template to the local library.
+6. In the Licence tab, select the rights blocks, fill the fields, choose **Check**, and then **Build one DOCX**.
+7. The helper saves and opens `Contract <number>.docx` in the library `output` folder. The single file contains contract, invoice, and acceptance certificate.
 
-## Сборка из исходников
+The pane supports RU and EN. **Auto** follows Word’s display language, with English as the fallback. The choice is stored locally. Short explanations are available through the `?` buttons.
 
-Сборка выполняется локально на Mac и ничего не публикует:
+See [docs/quick-start.md](docs/quick-start.md), [docs/word-installer.md](docs/word-installer.md), and [docs/troubleshooting.md](docs/troubleshooting.md).
 
-```bash
-word-panel/build.sh
-word-panel/build-pkg.sh
-```
+Add-in source: [Word manifest](word-panel/manifest.xml) · [local macOS package build](word-panel/build-pkg.sh).
 
-После первого получения закреплённого Office.js SDK можно собирать без сети:
+## Build locally
 
 ```bash
 LB_SDK_OFFLINE=1 word-panel/build.sh
 LB_SDK_OFFLINE=1 word-panel/build-pkg.sh
-```
-
-Проверки:
-
-```bash
 tests/run_all.sh
 python3 -I -B tests/word_smoke.py --app --keep
 ```
 
-Живой сценарий запускает Word и требует разблокированный экран. На другой версии Word результаты нужно принять отдельно.
+The build uses the pinned local Office.js SDK cache and creates the macOS app and package under `release/word-panel/`. It does not publish anything.
 
-## Как устроены шаблоны
+## Templates and rights
 
-- Договор, счёт и акт — обычные редактируемые DOCX. Текст статьи 3 и каталог прав задаёт владелец библиотеки.
-- Постоянные места документа размечаются именованными полями. Повторное похожее место можно связать с уже существующим полем.
-- Тип права — отдельный DOCX-блок с кодом, названием, порядком и зависимостями. Его можно добавить, архивировать и заменить без изменения программы.
-- В форме отображаются только активные типы из локальной библиотеки; зашитого списка «логотип/сайт/реклама» нет.
-- При сборке выбранные блоки вставляются последовательно в место `MODULES`/статьи 3, а затем добавляются счёт и акт.
+Contract, invoice, and acceptance certificate are editable DOCX files. Article 3 is assembled from DOCX rights blocks stored in the local library. The form shows active blocks from that library, so the owner can add, archive, or replace rights without changing the program.
 
-Юридический смысл текста программа не проверяет и самостоятельно не меняет. Новые формулировки должны быть согласованы владельцем шаблонов.
+Named fields are marked in the document. Repeated occurrences can be linked to one value. The program does not rewrite or legally evaluate the text. Legal wording remains the responsibility of the template owner.
 
-## Синхронизация и приватные данные
+## Local work and sync
 
-Локальная библиотека работает без интернета. GitHub-синхронизация — отдельная добровольная функция для `ST-Licenses-Archive`; токен хранится в macOS Keychain, а конфликт разрешается вручную с сохранением обеих версий. Vercel не нужен. Синхронизация Google Docs пока отсутствует.
+The local library works offline. Optional GitHub sync targets the separate `ST-Licenses-Archive` repository. The token is stored in macOS Keychain and conflicts require an explicit choice. Vercel is not required. Google Docs sync is not implemented.
 
-Документы, реквизиты и персональные данные не следует помещать в публичный репозиторий кода. Перед публикацией проверьте историю Git, DOCX-метаданные, тестовые данные и содержимое `release/`.
+Do not publish client documents, credentials, personal data, tokens, or private metadata in this code repository.
 
-## Устранение неполадок
+## Troubleshooting
 
-| Симптом | Что проверить |
+| Symptom | Check |
 | --- | --- |
-| Панель не загружается | Запущен ли License Builder Helper; доступен ли `https://localhost:43127`; перезапущен ли Word после подключения. |
-| «Не удалось загрузить надстройку» | Запустить помощник вручную, нажать «Подключить Word», затем нажать «Повторить» в панели. |
-| Нет выбранных полей | Выделить текст в документе, нажать «Прочитать», обновить назначения; закладки VBA панель не читает. |
-| Нет типов прав | Добавить DOCX в разделе базы типов, присвоить уникальный код и активировать тип. |
-| Сборка заблокирована | Заполнить обязательные поля, проверить зависимости и отсутствие явных несовместимостей. |
-| Итоговый файл не открылся | Убедиться, что помощник работает; открыть подпапку `output` библиотеки вручную и проверить блокировку файла Word. |
-| GitHub не синхронизируется | Проверить репозиторий/ветку, токен в Keychain, сеть и конфликт SHA; локальные файлы при offline не теряются. |
-| Счёт или акт «съехал» | Использовать согласованные DOCX-шаблоны, размер основного текста 11 pt и проверить таблицу в Word перед публикацией. |
+| Pane does not load | Start License Builder Helper, check `https://localhost:43127`, and restart Word after connecting it. |
+| Add-in loading error | Start the helper, choose **Connect Word**, then choose **Retry** in the pane. |
+| Fields are missing | Select text in Word and choose **Read**. VBA bookmarks are not pane fields. |
+| No rights appear | Add DOCX blocks in the Rights library, give them unique codes, and activate them. |
+| Build is blocked | Complete required fields and resolve dependency or incompatibility messages. |
+| Output did not open | Check the helper and open the library `output` folder manually. |
+| GitHub sync fails | Check repository, data branch, Keychain token, network, and unresolved conflicts. |
+| Invoice or certificate layout is wrong | Check the source DOCX in Word, body text size 11 pt, table widths, and page breaks. |
 
-Полная таблица ошибок и восстановление: [docs/troubleshooting.md](docs/troubleshooting.md).
+## Release limits
 
-## Безопасность и ограничения релиза
+The helper listens on localhost. The package is currently unsigned and not notarized, so macOS can show a security warning. Windows runtime and clean-machine installation still need separate acceptance.
 
-Помощник слушает только localhost и не требует постоянного интернета. Пакет сейчас не подписан Developer ID и не нотариализован; macOS может показать предупреждение. Установка, обновление и удаление на чистом Mac ещё требуют отдельной приёмки. Windows-помощник не поставляется.
+Architecture and release checks are documented in [docs/architecture.md](docs/architecture.md) and [docs/release-checklist.md](docs/release-checklist.md).
 
-Архитектура и ограничения: [docs/architecture.md](docs/architecture.md), [docs/release-checklist.md](docs/release-checklist.md), [docs/word-panel.md](docs/word-panel.md).
+## License
 
-## Лицензия
+Original project code is available under the [MIT License](LICENSE). Third-party components, Office.js, bundled documents, fonts, trademarks, and sample data retain their own terms in [NOTICE.md](NOTICE.md).
 
-Собственный код проекта распространяется по обычной [MIT License](LICENSE): его можно использовать, менять, форкать и распространять при сохранении уведомления об авторских правах. Office.js и другие сторонние компоненты сохраняют собственные условия — см. [NOTICE.md](NOTICE.md).
+Russian documentation: [README.ru.md](README.ru.md).
+
+Project site: [serebryakov.com](https://serebryakov.com).

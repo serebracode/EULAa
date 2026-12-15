@@ -4,12 +4,12 @@
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="TaskPaneApp">
   <Id>72f2ada4-6ddb-456f-8f8d-4c409e1281c8</Id>
   <Version>0.1.0.0</Version>
-  <ProviderName>License Builder · private probe</ProviderName>
+  <ProviderName>SerebroCode · Denis Serebryakov</ProviderName>
   <DefaultLocale>ru-RU</DefaultLocale>
   <DisplayName DefaultValue="License Builder · локальная панель"/>
   <Description DefaultValue="Шрифтовые лицензии: разметка шаблонов и сборка документов на этом компьютере."/>
   <IconUrl DefaultValue="https://localhost:43127/icons/icon-64.png"/>
-  <SupportUrl DefaultValue="https://localhost:43127/"/>
+  <SupportUrl DefaultValue="https://serebryakov.com"/>
   <AppDomains><AppDomain>https://localhost:43127</AppDomain></AppDomains>
   <Hosts><Host Name="Document"/></Hosts>
   <Requirements><Sets DefaultMinVersion="1.1"><Set Name="WordApi"/></Sets></Requirements>
