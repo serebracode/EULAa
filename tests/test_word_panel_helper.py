@@ -8,7 +8,7 @@ test makes is removed again at its end.
 Runs anywhere with Xcode's command line tools: python3 -m unittest tests.test_word_panel_helper
 """
 from pathlib import Path
-import base64, hashlib, http.client, http.server, json, os, platform, re, shutil, socket, ssl, subprocess, tempfile, threading, time, unittest, zipfile
+import base64, hashlib, http.client, http.server, json, os, platform, re, shutil, socket, ssl, subprocess, tempfile, threading, time, unicodedata, unittest, zipfile
 from xml.etree import ElementTree as E
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -336,17 +336,34 @@ class Https(unittest.TestCase):
         try:
             self.assertTrue(json.loads(self.call('GET', '/api/status')[2])['selftest'])
             self.assertEqual(self.api('selftest/pull', {}), (200, {'ok': True, 'command': None}))
-            self.assertEqual(self.api('selftest/push', {'do': 'tab', 'name': 'rights'}), (200, {'ok': True, 'id': 1}))
-            self.assertEqual(self.api('selftest/push', {'do': 'state'}), (200, {'ok': True, 'id': 2}))
-            self.assertEqual(self.api('selftest/pull', {})[1]['command'], {'id': 1, 'do': 'tab', 'name': 'rights'})
-            self.assertEqual(self.api('selftest/pull', {})[1]['command'], {'id': 2, 'do': 'state'})
+            # The helper of this class has served the tests before this one: its numbers go on from where they were.
+            first = self.api('selftest/push', {'do': 'tab', 'name': 'rights'})[1]['id']
+            self.assertEqual(self.api('selftest/push', {'do': 'state'}), (200, {'ok': True, 'id': first + 1}))
+            self.assertEqual(self.api('selftest/pull', {})[1]['command'], {'id': first, 'do': 'tab', 'name': 'rights'})
+            self.assertEqual(self.api('selftest/pull', {})[1]['command'], {'id': first + 1, 'do': 'state'})
             self.assertEqual(self.api('selftest/pull', {}), (200, {'ok': True, 'command': None}), 'every command is handed out once')
-            self.api('selftest/post', {'id': 2, 'ok': True, 'value': {'tab': 'rights', 'fields': []}})
-            self.assertEqual(self.api('selftest/take', {})[1]['result'], {'id': 2, 'ok': True, 'value': {'tab': 'rights', 'fields': []}})
+            self.api('selftest/post', {'id': first + 1, 'ok': True, 'value': {'tab': 'rights', 'fields': []}})
+            self.assertEqual(self.api('selftest/take', {})[1]['result'], {'id': first + 1, 'ok': True, 'value': {'tab': 'rights', 'fields': []}})
             self.assertEqual(self.api('selftest/take', {}), (200, {'ok': True, 'result': None}))
         finally:
             self.api('library/remove', {'path': 'state/selftest.json'})
         self.assertEqual(self.api('selftest/push', {'do': 'state'})[1]['code'], 'missing')
+
+    def test_commands_go_to_the_pane_of_one_named_document_only(self):
+        # Every pane of this helper polls the bridge. A library that names a document binds the
+        # commands to the pane of that document; the other panes are handed nothing.
+        self.api('library/write', {'path': 'state/selftest.json', 'content': b64('{"document": "Счёт.docx"}'.encode())})
+        try:
+            self.api('selftest/push', {'do': 'click'})
+            for asked in ({}, {'document': 'Другой.docx'}, {'document': ''}):
+                self.assertEqual(self.api('selftest/pull', asked), (200, {'ok': True, 'command': None}), asked)
+            # The same name as macOS keeps it on disk, decomposed, is the same document.
+            first = self.api('selftest/pull', {'document': unicodedata.normalize('NFD', 'Счёт.docx')})[1]['command']
+            self.assertEqual(first['do'], 'click', 'commands wait for their document, oldest first')
+            self.assertEqual(self.api('selftest/pull', {'document': 'Счёт.docx'}), (200, {'ok': True, 'command': None}))
+        finally:
+            self.api('library/remove', {'path': 'state/selftest.json'})
+        self.assertEqual(self.api('selftest/pull', {'document': 'Счёт.docx'})[1]['code'], 'missing')
 
     def test_a_scripted_helper_opens_nothing_on_screen(self):
         self.assertEqual(self.api('pick', {})[1]['code'], 'cancelled', 'without this answer the next line would open a file in the user\'s Word')

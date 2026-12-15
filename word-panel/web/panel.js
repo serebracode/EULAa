@@ -159,11 +159,20 @@
   // ---- the self-check in a real Word ----------------------------------------------------------------------------------
   // A script puts state/selftest.json into the library, hands the page the commands a user
   // would carry out and reads back what the page shows. Nothing else can drive the page.
+  // The name of the document the pane is open in, as a file shows it.
+  const documentName = () => {
+    let raw = '';
+    try { raw = LB.word.info().name; } catch (error) { return ''; }
+    try { return decodeURIComponent(raw).normalize('NFC'); } catch (error) { return raw.normalize('NFC'); }
+  };
   const selftest = Panel.selftest = {
     start() { document.getElementById('selftest').hidden = false; poll(); },
     stop() { document.getElementById('selftest').hidden = true; },
     async run(command) {
       const node = selector => { const found = document.querySelector(selector); if (!found) throw new Error('В панели нет элемента: ' + selector); return found; };
+      // A command is for the document it names. Every pane of this helper polls the same queue,
+      // so the pane of another document, having got hold of it, does nothing.
+      if (command.document && command.do !== 'state' && command.document !== documentName()) throw new Error('Команда адресована документу «' + command.document + '», а эта панель открыта в «' + documentName() + '».');
       switch (command.do) {
         case 'tab': await show(command.name, true); return true;
         case 'click': node(command.selector).click(); return true;
@@ -200,7 +209,7 @@
       fields: [...dialog.querySelectorAll('form [name]')].filter(node => node.type !== 'radio').map(node => ({ name: node.name, value: node.value, label: (dialog.querySelector(`label[for="${node.id}"]`) || {}).textContent || '' })),
       choices: [...dialog.querySelectorAll('input[type=radio]')].map(node => ({ value: node.value, checked: node.checked, text: node.parentElement.textContent.trim() })),
     } : null;
-    return { tab: state.tab, inWord: state.inWord, busy: state.busy, notice: state.notice && { kind: state.notice.kind, message: state.notice.message }, dialog: open,
+    return { tab: state.tab, inWord: state.inWord, busy: state.busy, document: state.inWord ? documentName() : '', notice: state.notice && { kind: state.notice.kind, message: state.notice.message }, dialog: open,
       view: current().snapshot ? current().snapshot() : null, checks: view().querySelectorAll('.issue').length };
   }
   // The pane is idle: nothing is being done for the user.
@@ -212,7 +221,7 @@
   }
   async function poll() {
     try {
-      const reply = await Panel.api('selftest/pull', {});
+      const reply = await Panel.api('selftest/pull', { document: documentName(), inWord: state.inWord });
       if (reply.command) {
         let result;
         try { result = { id: reply.command.id, ok: true, value: await selftest.run(reply.command) }; }

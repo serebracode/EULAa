@@ -152,6 +152,23 @@
     return name;
   }
 
+  // The words the template itself writes in front of a field, when they are the lead-in of the
+  // authority ("… действующего на основании ___"): the value then holds the rest of the sentence.
+  // Read from the document, so that a template marked in the pane — where nobody writes this
+  // down — is built as rightly as a prepared one.
+  function leadIn(control) {
+    for (let paragraph = control.sdt; paragraph; paragraph = paragraph.parent) {
+      if (paragraph.name !== 'w:p') continue;
+      let before = '';
+      for (const text of X.findAll(paragraph, named('w:t'))) {
+        for (let node = text; node; node = node.parent) if (node === control.sdt) return /действующ\S*\s+на\s+основании[\s:—–-]*$/i.test(before) ? 'действующего на основании' : '';
+        before += X.allText(text);
+      }
+      return '';
+    }
+    return '';
+  }
+
   // ---- what a template and a block hold ---------------------------------------------------
   function describeTemplate(pkg) {
     const meta = metadata(pkg), data = meta && meta.data || {};
@@ -166,6 +183,7 @@
       entry.title = entry.title || control.title;
       if (!entry.example.trim()) entry.example = control.example;
       entry.multiline = entry.multiline || control.blockLevel && control.paragraphs.length > 1;
+      entry.phrase = entry.phrase || leadIn(control);
       fields.set(control.tag, entry);
     }
     for (const [tag, props] of Object.entries(data.fields || {})) {
@@ -173,7 +191,8 @@
       if (!entry) continue;
       if (props.title) entry.title = props.title;
       if (props.required != null) entry.required = props.required !== false;
-      if (props.multiline != null) entry.multiline = !!props.multiline;
+      // The metadata may make a field of several lines; it cannot make one line of a control that holds several paragraphs.
+      if (props.multiline) entry.multiline = true;
       if (props.key) entry.key = props.key;
       if (props.phrase) entry.phrase = props.phrase;
       if (Array.isArray(props.wrap) && props.wrap.length === 2) entry.wrap = props.wrap;

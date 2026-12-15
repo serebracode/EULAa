@@ -125,6 +125,9 @@ test('the pane in a browser, with Word imitated', async t => {
     state = await s.snapshot();
     assert.deepEqual(state.view.built.documents, ['Договор', 'Счёт', 'Акт']);
     assert.equal(state.notice.kind, 'success');
+    // The helper started by a script only writes the documents: the pane does not say they were opened.
+    assert.equal(state.view.built.opened, false);
+    assert.doesNotMatch(state.notice.message, /открыты в Word/);
     // Built again as it is, a document is the same file: nothing is put beside it.
     assert.deepEqual(names(fs.readdirSync(folder)), ['Акт СТФ-2026-042.docx', 'Договор СТФ-2026-042.docx', 'Счёт СТФ-2026-042.docx']);
     // Built again with other rights, the documents that change keep their earlier version beside them.
@@ -148,6 +151,10 @@ test('the pane in a browser, with Word imitated', async t => {
     let state = await s.snapshot();
     assert.deepEqual([state.view.document.fields.length, state.view.document.zone, state.view.document.role], [0, false, 'contract']);
     assert.equal(await s.evaluate('document.getElementById("save-summary").textContent'), 'Полей: 0 · место статьи 3: нет · шаблон договора в библиотеке будет заменён.');
+    // Every pane of the helper polls the bridge: a command that names another document is refused here.
+    assert.equal((await s.snapshot()).document, 'Договор.docx');
+    await assert.rejects(s.run({ do: 'click', selector: '[data-action="refresh"]', document: 'Другой.docx' }), /адресована документу/);
+    await s.act({ do: 'click', selector: '[data-action="refresh"]', document: 'Договор.docx' });
 
     // A field is made from the selection and named as the form names it.
     await s.select({ in: 'ЛИЦЕНЗИОННЫЙ ДОГОВОР', find: '__' });
@@ -198,6 +205,11 @@ test('the pane in a browser, with Word imitated', async t => {
     await s.act({ do: 'click', selector: '[data-action="refresh"]' });
     state = await s.snapshot();
     assert.deepEqual([state.view.document.zone, state.view.document.zoneNote.paragraphs, state.view.document.zoneNote.numbered], [true, 13, true], 'refresh recounts the saved zone');
+    // What was found out about the place stays when the user leaves the view and comes back.
+    await s.act({ do: 'tab', name: 'fields' });
+    await s.act({ do: 'tab', name: 'template' });
+    state = await s.snapshot();
+    assert.deepEqual([state.view.document.zone, state.view.document.zoneNote && state.view.document.zoneNote.paragraphs], [true, 13], 'the note of the place survives leaving the view');
     assert.equal(await s.evaluate('__mockWord.text()'), whole, 'a zone changes no letter');
 
     // The document becomes the library's template.

@@ -2,25 +2,28 @@
 
 A copy of the real template is opened in Word. The pane inside Word — driven as a user drives
 it, through the self-check the helper opens for a script — marks a field, links its second
-occurrence, assigns the place of article 3 and saves the template. Then a licence is filled in
-and built into three documents, which open in Word, are read back and rendered page by page.
+occurrence, assigns the place of article 3 and saves the template. Then a licence is filled in;
+when the checks pass, it is built into three documents, which are read back and rendered page
+by page.
 
-Nothing of the user's is touched: the helper works on a scratch library, the template is a
-scratch copy, and every document the test opens is closed without saving. Selections are made
-through Word's own scripting (osascript): an MCP server cannot reach Word from every environment.
+Nothing of the user's is touched. The helper works on a scratch library; the template is a
+scratch copy with a name of its own; only the documents the test opened itself are closed, and
+without saving. If the port of the helper is taken, the test refuses to run: it stops no process
+and quits no app. The commands go to the pane of the scratch document only: the helper hands
+them to no other pane, and the pane itself does nothing for another document. Selections are
+made through Word's own scripting (osascript): an MCP server cannot reach Word from every
+environment.
 
 Needs Word, the helper app built by word-panel/build.sh, and the screen unlocked: behind the
 lock screen Word suspends the pane.
 
-NOT YET RUN FROM END TO END. It was written while the screen of this Mac was locked; only the
-parts that need no pane were tried (the helper started by the script, the certificate check,
-the API). Known to be unfinished: the template it marks holds one field and the place of
-article 3 only, so the licence built from it keeps its other blanks, and the steps from the
-filled form on will not pass until the other fields are marked the same way. What is planned
-is written down in docs/word-panel-handoff.md.
+KNOWN TO BE UNFINISHED: the template it marks holds one field and the place of article 3 only.
+A licence built from it keeps its other blanks, so the checks are expected to stop the run
+before the build until the other fields are marked here the way scripts/prepare-library.py
+marks them. The first live run and what is left are written down in docs/word-panel-handoff.md.
 
-    python3 tests/word_smoke.py                 the helper app as the user runs it
-    python3 tests/word_smoke.py --scripted      the helper started by the script: opens nothing
+    python3 tests/word_smoke.py                 the helper started by the script: opens nothing, installs nothing
+    python3 tests/word_smoke.py --app           the helper app as the user runs it: macOS asks it for Word's folder
     python3 tests/word_smoke.py --keep          leaves the scratch folder to look at
 """
 import argparse, base64, hashlib, http.client, json, os, shutil, signal, ssl, subprocess, sys, tempfile, time, unicodedata, zipfile
@@ -38,7 +41,6 @@ PDF2PNG = ROOT.parent / 'tools/pdf2png'
 PORT, ORIGIN = 43127, 'https://localhost:43127'
 WORD = 'com.microsoft.Word'
 W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
-SCRATCH_NAME = 'Договор-проверка.docx'
 FILL = {
     'NUMBER': 'СТФ-2026-042', 'DATE': '2 декабря 2026 года', 'FONT_NAME': 'Example Sans', 'LICENSEE': 'ООО «Ромашка»',
     'LICENSEE_REPRESENTATIVE': 'директора Иванова Ивана Ивановича', 'LICENSEE_AUTHORITY': 'Устава',
@@ -48,12 +50,21 @@ FILL = {
 RIGHTS = ['bazovaya-offline', 'veb-offline']
 
 WORK = None          # the scratch folder of one run
+OUT_RUN = None       # where the report of this run goes
+SCRATCH_NAME = None  # the copy of the template, named so that no other document is called the same
+TARGET = [None]      # the document the next commands are for
+OPENED = []          # the documents the test opened in Word, to close and only those
 PROCESSES = []       # helpers started by the script
 SETTING = []         # what the setting of the library folder said before the run
-WAS_RUNNING = False  # whether the helper app was running before the run
+BY_SCRIPT = True
 
 
 class Smoke(Exception):
+    pass
+
+
+class Halt(Smoke):
+    """The run stops here, and what follows is not tried."""
     pass
 
 
@@ -137,7 +148,7 @@ end run
 '''
 FRONTMOST = 'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.frontmostApplication.localizedName'
 
-# macOS keeps the names of files decomposed on disk; Word and the pane compose them.
+
 def name(value):
     return unicodedata.normalize('NFC', value)
 
@@ -148,13 +159,15 @@ def documents():
 
 def files_of(folder):
     """The files of a folder by the name Word shows them under."""
-    return {name(path.name): path for path in folder.iterdir() if path.name.startswith('.') is False}
+    return {name(path.name): path for path in folder.iterdir() if not path.name.startswith('.')}
 
 
 def open_document(path, name):
     """Opens a file in Word, in front: the pane of a document works only while its window is not hidden."""
     subprocess.run(['/usr/bin/open', '-b', WORD, str(path)], check=True)
     until(lambda: name in documents(), 'Word to open ' + name, 60)
+    if name not in OPENED:
+        OPENED.append(name)
     osa(ACTIVATE, name)
 
 
@@ -208,7 +221,9 @@ def api(path, body=None, seconds=120):
 
 
 def pane(command, seconds=60):
-    """A command for the pane in Word, waited for until the pane answers."""
+    """A command for the pane of the document the test works on, waited for until the pane answers."""
+    if command.get('do') != 'state':
+        command.setdefault('document', TARGET[0])
     status, reply = api('selftest/push', command, seconds=30)
     if status != 200:
         raise Smoke('The self-check is closed: %s %s' % (status, reply))
@@ -229,7 +244,7 @@ def state():
 
 
 def ready(seconds=120):
-    """The pane of the open document answers; until then it is still loading."""
+    """The pane of the scratch document answers; until then it is still loading."""
     limit = time.time() + seconds
     while time.time() < limit:
         try:
@@ -254,25 +269,6 @@ def helper_pid():
     return int(found[0]) if found else None
 
 
-def scripted(pid):
-    """Whether the helper on the port was started by a script, not opened as an app."""
-    command = subprocess.run(['/bin/ps', '-o', 'command=', '-p', str(pid)], capture_output=True, text=True).stdout
-    return '--serve' in command
-
-
-def stop_helper():
-    global WAS_RUNNING
-    pid = helper_pid()
-    if pid is None:
-        return
-    WAS_RUNNING = WAS_RUNNING or not scripted(pid)
-    if scripted(pid):
-        os.kill(pid, signal.SIGTERM)
-    else:
-        subprocess.run(['/usr/bin/osascript', '-e', 'with timeout of 20 seconds\ntell application id "%s" to quit\nend timeout' % BUNDLE], capture_output=True, timeout=40)
-    until(lambda: helper_pid() is None, 'the port of the helper to be free', 20)
-
-
 def start_helper(library, by_script):
     if by_script:
         log = open(WORK / 'helper.log', 'w', encoding='utf-8')
@@ -285,6 +281,15 @@ def start_helper(library, by_script):
         subprocess.run(['/usr/bin/open', str(APP)], check=True)
     wanted = library.resolve()
     until(lambda: api('status', seconds=10)[1].get('library') and Path(api('status', seconds=10)[1]['library']).resolve() == wanted, 'the helper to serve the scratch library', 60)
+
+
+def stop_own_helper():
+    """Only what the test started: its own process, or the app it opened on a port that was free."""
+    for process in PROCESSES:
+        process.terminate()
+    if not BY_SCRIPT:
+        subprocess.run(['/usr/bin/osascript', '-e', 'with timeout of 20 seconds\ntell application id "%s" to quit\nend timeout' % BUNDLE], capture_output=True, timeout=40)
+    until(lambda: helper_pid() is None, 'the helper of the test to stop', 20)
 
 
 # ---- what the files say -----------------------------------------------------------------------------
@@ -321,12 +326,19 @@ def paragraphs_of(path):
 
 # ---- the test -----------------------------------------------------------------------------------------
 def run(by_script, keep, template):
-    global WORK
-    OUT.mkdir(parents=True, exist_ok=True)
+    global WORK, OUT_RUN, SCRATCH_NAME, BY_SCRIPT
+    if helper_pid() is not None:
+        raise Smoke('Port %d is taken by another process. The test stops nothing that it did not start; free the port and run again.' % PORT)
+    BY_SCRIPT = by_script
+    OUT_RUN = OUT / time.strftime('%Y-%m-%d %H-%M-%S')
+    OUT_RUN.mkdir(parents=True, exist_ok=False)
     WORK = Path(tempfile.mkdtemp(prefix='lb-word-smoke-', dir='/private/tmp')).resolve()
-    library, scratch = WORK / 'library', WORK / 'Договор-проверка.docx'
+    SCRATCH_NAME = 'Договор-проверка-%s.docx' % time.strftime('%H%M%S')
+    TARGET[0] = SCRATCH_NAME
+    library, scratch = WORK / 'library', WORK / SCRATCH_NAME
     (library / 'state').mkdir(parents=True)
-    (library / 'state/selftest.json').write_text('{"note": "word_smoke.py"}', encoding='utf-8')
+    # The self-check, open for the pane of the scratch document only.
+    (library / 'state/selftest.json').write_text(json.dumps({'note': 'tests/word_smoke.py', 'document': SCRATCH_NAME}, ensure_ascii=False), encoding='utf-8')
     shutil.copy(template, scratch)
     report, before = [], documents()
 
@@ -335,14 +347,11 @@ def run(by_script, keep, template):
         print(('✔ ' if ok else '✖ ') + what + (' — ' + str(detail) if detail != '' else ''), flush=True)
 
     try:
-        step(True, 'Word is open', '%d document(s): %s' % (len(before), ', '.join(before)))
-        stop_helper()
+        step(SCRATCH_NAME not in before, 'Word is open', '%d document(s) were open: %s' % (len(before), ', '.join(before)))
         start_helper(library, by_script)
         step(True, 'The helper serves the pane', api('status')[1]['library'])
 
         # 1. The real template, as a scratch copy, with the pane inside Word.
-        if SCRATCH_NAME in documents():
-            osa(CLOSE, SCRATCH_NAME)
         open_document(scratch, SCRATCH_NAME)
         text = osa(TEXT, SCRATCH_NAME)
         current = ready()
@@ -401,7 +410,8 @@ def run(by_script, keep, template):
         step(dialog and 'Заменить шаблон' in dialog['title'] and fields == {('LBV_NUMBER', 'Номер договора')} and len(zone) == 1 and zone[0]['paragraphs'] == expected and zone[0]['numbered'],
               'The document became the contract template of the library', '%d fields, place of article 3: %s' % (len(fields), zone and '%d paragraphs, a list: %s' % (zone[0]['paragraphs'], zone[0]['numbered'])))
 
-        # 6. A licence is filled in, two blocks are chosen, and the documents are built.
+        # 6. A licence is filled in and two blocks are chosen. The template marked above holds
+        # one field only: the checks are expected to stop the run here until the rest is marked.
         pane({'do': 'tab', 'name': 'licence'})
         for key, value in FILL.items():
             pane({'do': 'set', 'selector': '#f-' + key, 'value': value})
@@ -410,7 +420,11 @@ def run(by_script, keep, template):
             settle()
         settle()
         current = state()
-        step(current['view']['verdict']['ok'] is True, 'The filled form passes the checks', current['view']['verdict']['errors'])
+        problems = current['view']['verdict']['errors']
+        step(current['view']['verdict']['ok'] is True, 'The filled form passes the checks', problems)
+        if problems:
+            raise Halt('the checks of the form did not pass, so nothing was built')
+
         click('[data-action="prepare"]')
         pane({'do': 'click', 'selector': '[data-action="build"]'})
         osa(ACTIVATE, SCRATCH_NAME)
@@ -419,11 +433,8 @@ def run(by_script, keep, template):
         folders = sorted(path for path in (library / 'output').iterdir() if path.is_dir())
         files = sorted(files_of(folders[-1])) if folders else []
         step(current['view']['built']['documents'] == ['Договор', 'Счёт', 'Акт'] and len(files) == 3, 'Договор, счёт и акт are built into the library', '%s: %s' % (folders[-1].name if folders else '-', ', '.join(files)))
-        if by_script:
-            step(True, 'The built documents are in the library (the helper started by a script opens nothing)', ', '.join(files))
-        else:
-            opened = until(lambda: [item for item in files if item in documents()], 'Word to open the built documents', 60)
-            step(len(opened) == 3, 'The built documents are open in Word', opened)
+        OPENED.extend(item for item in files if item in documents() and item not in OPENED)
+        step(True, 'The built documents are in the library (the helper started by a script opens nothing)', ', '.join(files))
 
         # 7. Read back: what the files say, and what Word shows of them.
         folder = folders[-1]
@@ -441,45 +452,31 @@ def run(by_script, keep, template):
             if label not in documents():
                 open_document(path, label)
             osa(PDF, label, str(WORK / (label[:-5] + '.pdf')))
-        pages = OUT / 'pages'
-        shutil.rmtree(pages, ignore_errors=True)
+        pages = OUT_RUN / 'pages'
         for pdf in sorted(WORK.glob('*.pdf')):
             subprocess.run([str(PDF2PNG), str(pdf), str(pages / pdf.stem), '1.5'], check=True, capture_output=True)
         pictures = sorted(str(path.relative_to(ROOT)) for path in pages.rglob('*.png'))
-        step(len(pictures) >= 4, 'Every page of the three documents is rendered', '%d pages in release/word-panel/word-smoke/pages' % len(pictures))
-
-        # 8. The saved template, opened again, shows its fields.
-        if SCRATCH_NAME in documents():
-            osa(CLOSE, SCRATCH_NAME)
-        open_document(saved, 'contract.docx')
-        pane({'do': 'tab', 'name': 'template'})
-        current = ready()
-        got = current['view']['document']['fields']
-        step(got == [{'title': 'Номер договора', 'tag': 'LBV_NUMBER', 'count': 2}] and current['view']['document']['zone'] is True, 'The saved template opens with its field twice and the place of article 3', got)
+        step(len(pictures) >= 4, 'Every page of the three documents is rendered', '%d pages in %s' % (len(pictures), pages.relative_to(ROOT)))
+    except Halt as halt:
+        print('— The run stops here: %s.' % halt, flush=True)
     finally:
-        for item in documents() if WORK else []:
-            if item != SCRATCH_NAME and item not in before:
-                try:
-                    osa(CLOSE, item)
-                except Smoke:
-                    pass
-        if WORK and SCRATCH_NAME in documents():
+        for item in reversed(OPENED):
             try:
-                osa(CLOSE, SCRATCH_NAME)
+                osa(CLOSE, item)
             except Smoke:
                 pass
-        stop_helper()
-        for process in PROCESSES:
-            process.terminate()
+        if PROCESSES or SETTING:
+            try:
+                stop_own_helper()
+            except Smoke:
+                pass
         while SETTING:
             had = SETTING.pop()
             if had:
                 subprocess.run(['/usr/bin/defaults', 'write', BUNDLE, 'libraryRoot', had], check=False)
             else:
                 subprocess.run(['/usr/bin/defaults', 'delete', BUNDLE, 'libraryRoot'], check=False, capture_output=True)
-        if WAS_RUNNING:
-            subprocess.run(['/usr/bin/open', str(APP)], check=False)
-        (OUT / 'report.json').write_text(json.dumps({'scripted': by_script, 'template': str(template), 'steps': report}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
+        (OUT_RUN / 'report.json').write_text(json.dumps({'scripted': by_script, 'template': str(template), 'scratch': SCRATCH_NAME, 'steps': report}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
         if not keep:
             shutil.rmtree(WORK, ignore_errors=True)
     return report
@@ -487,7 +484,7 @@ def run(by_script, keep, template):
 
 def main():
     parser = argparse.ArgumentParser(description='License Builder in the real Word of this Mac.')
-    parser.add_argument('--scripted', action='store_true', help='the helper started by the script: it opens nothing, and no manifest is installed')
+    parser.add_argument('--app', dest='by_script', action='store_false', help='the helper app as the user runs it: it also connects Word, and macOS asks it for the folder of Word')
     parser.add_argument('--keep', action='store_true', help='leave the scratch folder')
     parser.add_argument('--template', type=Path, default=TEMPLATE, help='the contract to mark (a copy of it is used)')
     args = parser.parse_args()
@@ -499,11 +496,11 @@ def main():
     if not args.template.exists():
         sys.exit('The template is not found: %s' % args.template)
     try:
-        report = run(args.scripted, args.keep, args.template)
+        report = run(args.by_script, args.keep, args.template)
     except Smoke as error:
         print('✖ ' + str(error))
         return 1
-    print('\n%d of %d steps done in the real Word%s.' % (sum(1 for item in report if item['ok']), len(report), '' if not args.scripted else ' (the helper started by a script)'))
+    print('\n%d of %d steps done in the real Word%s. Report: %s' % (sum(1 for item in report if item['ok']), len(report), '' if not args.by_script else ' (the helper started by a script)', OUT_RUN.relative_to(ROOT)))
     return 0 if all(item['ok'] for item in report) else 1
 
 

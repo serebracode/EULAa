@@ -94,7 +94,7 @@ final class Api {
         guard selftest.enabled else { throw problem("missing", "Режим самопроверки выключен: в библиотеке нет файла state/selftest.json.") }
         switch path {
         case "/api/selftest/push": return .json(["ok": true, "id": selftest.push(input)])
-        case "/api/selftest/pull": return .json(["ok": true, "command": selftest.pull().map { $0 as Any } ?? NSNull()])
+        case "/api/selftest/pull": return .json(["ok": true, "command": selftest.pull(from: text(input, "document"), inWord: input["inWord"] as? Bool).map { $0 as Any } ?? NSNull()])
         case "/api/selftest/post": selftest.post(input); return .json(["ok": true])
         default: return .json(["ok": true, "result": selftest.take().map { $0 as Any } ?? NSNull()])
         }

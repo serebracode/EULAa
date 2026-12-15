@@ -22,8 +22,11 @@ export LB_HELPER_BIN
 # The starter library is compared with the retained originals when they are on this computer.
 [ -d "${LB_CONTRACT_RU:-$HOME/_STF/Contract-Ru}" ] && export LB_CONTRACT_RU="${LB_CONTRACT_RU:-$HOME/_STF/Contract-Ru}"
 
-# The tests keep tokens in the real keychain under names of their own; a run cut short may have left them.
-if [ -x /usr/bin/security ] && [ -f "$HOME/Library/Keychains/login.keychain-db" ]; then
+# The tests keep tokens in the real keychain under names of their own and delete them when they
+# end. A run cut short may leave records behind; they are removed only when asked to, because it
+# is the user's keychain:
+#   LB_TEST_CLEAN_KEYCHAIN=1 tests/run_all.sh
+if [ "${LB_TEST_CLEAN_KEYCHAIN:-0}" = 1 ] && [ -x /usr/bin/security ] && [ -f "$HOME/Library/Keychains/login.keychain-db" ]; then
   for account in $(/usr/bin/security dump-keychain -a "$HOME/Library/Keychains/login.keychain-db" 2>/dev/null | awk 'BEGIN{RS="keychain:"} /svce"<blob>="com.serebracode.licensebuilder.helper"/ { if (match($0, /"acct"<blob>="[^"]+"/)) { s=substr($0, RSTART, RLENGTH); sub(/^"acct"<blob>="/, "", s); sub(/"$/, "", s); if (s ~ /^github:(example\/(lib|panel)-|test-)/) print s } }'); do
     /usr/bin/security delete-generic-password -s com.serebracode.licensebuilder.helper -a "$account" > /dev/null 2>&1 && echo "Removed a token record left by an interrupted test: $account"
   done

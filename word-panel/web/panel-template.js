@@ -13,8 +13,13 @@
     state.readError = null;
     if (!state.inWord) { state.document = null; return; }
     const [controls, metadata, selection] = await Promise.all([LB.word.controls(), LB.word.metadata(), LB.word.selection()]);
-    const info = LB.word.info();
-    state.document = { info, controls, metadata, selection, role: roleOf(info, metadata) };
+    const info = LB.word.info(), before = state.document;
+    const zone = controls.find(control => control.tag === ZONE);
+    // What was found out about the place of article 3 stays with it while the same control is there.
+    const kept = before && before.zoneCheck && zone && before.controls.some(control => control.id === zone.id) ? before : null;
+    state.document = { info, controls, metadata, selection, role: roleOf(info, metadata), zoneCheck: kept && kept.zoneCheck, zoneNote: kept && kept.zoneNote };
+    // A pane that has just loaded says what the place holds; the file is read once for that.
+    if (zone && !kept) await checkZone().catch(() => {});
   };
 
   // What kind of template the document is: what it says of itself, or what its name says.
@@ -43,7 +48,9 @@
       if (!entry || !propsOfTag || typeof propsOfTag !== 'object') continue;
       if (propsOfTag.title) entry.title = propsOfTag.title;
       entry.required = propsOfTag.required !== false;
-      entry.multiline = !!propsOfTag.multiline;
+      // Several paragraphs in the document make several lines, whatever the metadata says: the
+      // pane writes "one line" for every field it makes.
+      entry.multiline = !!propsOfTag.multiline || entry.occurrences.some(control => /[\r\n]/.test(control.text));
       if (propsOfTag.key) entry.key = propsOfTag.key;
     }
     return [...map.values()];
