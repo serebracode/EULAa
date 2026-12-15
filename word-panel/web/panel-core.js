@@ -3,6 +3,7 @@
 // serves the page, keeps the library and holds the GitHub token; the program itself is here.
 (function (root) {
   'use strict';
+  const t = root.LBPanel.t;
   const LB = root.LB;
   const Panel = root.LBPanel = root.LBPanel || {};
   Panel.views = Panel.views || {};
@@ -27,11 +28,11 @@
   async function api(path, body) {
     let response;
     try { response = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }); }
-    catch (error) { throw new LB.LbError('offline', 'Помощник License Builder не отвечает.'); }
+    catch (error) { throw new LB.LbError('offline', t('Помощник License Builder не отвечает.')); }
     let reply;
     try { reply = await response.json(); }
-    catch (error) { throw new LB.LbError('helper', 'Помощник ответил иначе, чем ждёт панель (HTTP ' + response.status + ').'); }
-    if (!response.ok || reply.ok === false) throw new LB.LbError(reply.code || 'helper', reply.error || 'Помощник не выполнил запрос.');
+    catch (error) { throw new LB.LbError('helper', t('Помощник ответил иначе, чем ждёт панель (HTTP') + ' ' + response.status + ').'); }
+    if (!response.ok || reply.ok === false) throw new LB.LbError(reply.code || 'helper', reply.error || t('Помощник не выполнил запрос.'));
     return reply;
   }
   const encode = bytes => { let text = ''; for (let at = 0; at < bytes.length; at += 8192) text += String.fromCharCode(...bytes.subarray(at, at + 8192)); return btoa(text); };
@@ -189,7 +190,7 @@
       ${options.list ? options.list : ''}
       ${(options.fields || []).map(field).join('')}
       <p class="dialog-error" role="alert"></p>
-      <div class="dialog-actions"><button type="submit" value="cancel" class="btn">${Panel.esc(options.cancel || 'Отмена')}</button>${options.ok === false ? '' : `<button type="submit" value="ok" class="btn primary">${Panel.esc(options.ok || 'ОК')}</button>`}</div>
+      <div class="dialog-actions"><button type="submit" value="cancel" class="btn">${Panel.esc(options.cancel || t('Отмена'))}</button>${options.ok === false ? '' : `<button type="submit" value="ok" class="btn primary">${Panel.esc(options.ok || t('ОК'))}</button>`}</div>
     </form>`;
     const form = dialog.querySelector('form');
     let settled = false;
@@ -216,7 +217,7 @@
       event.preventDefault();
       if (invalid) {
         // What is wrong is said inside the dialog: the page behind it cannot be seen.
-        form.querySelector('.dialog-error').textContent = `Заполните поле «${invalid.label}».`;
+        form.querySelector('.dialog-error').textContent = `${t('Заполните поле')} «${invalid.label}».`;
         form.elements.namedItem(invalid.name).focus();
         return;
       }

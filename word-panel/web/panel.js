@@ -1,6 +1,7 @@
 // License Builder — the pane: how it starts, moves between its views and answers the user.
 (function (root) {
   'use strict';
+  const t = root.LBPanel.t;
   const LB = root.LB, Panel = root.LBPanel, state = Panel.state;
   const esc = Panel.esc, icon = Panel.icon;
   const ORDER = ['licence', 'fields', 'rights', 'template', 'sync'];
@@ -29,7 +30,7 @@
     const sync = Panel.views.sync.status(), chip = document.getElementById('foot-sync');
     chip.textContent = sync.label;
     chip.className = 'chip ' + ({ setup: '', local: 'warn', changed: 'warn', synced: 'ok', conflict: 'bad' }[sync.key] || '');
-    chip.setAttribute('aria-label', 'Синхронизация: ' + sync.label);
+    chip.setAttribute('aria-label', t('Синхронизация') + ': ' + sync.label);
     document.getElementById('foot-library').textContent = state.status ? state.status.library : '';
   }
   Panel.renderFoot = renderFoot;
@@ -40,7 +41,7 @@
     const mark = { info: 'info', success: 'check', warning: 'warning', error: 'error' }[notice.kind] || 'info';
     box.hidden = false;
     box.className = 'notice ' + notice.kind;
-    box.innerHTML = `${icon(mark)}<span>${esc(notice.message)}</span>${notice.action ? `<button type="button" class="link" data-action="notice-action">${esc(notice.action.label)}</button>` : ''}<button type="button" class="btn icon" data-action="dismiss" aria-label="Закрыть сообщение">${icon('close')}</button>`;
+    box.innerHTML = `${icon(mark)}<span>${esc(Panel.message(notice.message))}</span>${notice.action ? `<button type="button" class="link" data-action="notice-action">${esc(notice.action.label)}</button>` : ''}<button type="button" class="btn icon" data-action="dismiss" aria-label="${t('Закрыть сообщение')}">${icon('close')}</button>`;
   };
 
   // ---- moving between the views -----------------------------------------------------------------------------
@@ -113,7 +114,7 @@
     // The text of a block is read when its place is unfolded, not for every listing.
     const place = node.querySelector('.blocktext');
     if (node.open && node.dataset.text && place && !place.textContent) {
-      LB.docx.open(Panel.blockBytes(node.dataset.text)).then(pkg => { place.textContent = LB.docx.describeBlock(pkg).text || 'Блок пуст.'; }).catch(report);
+      LB.docx.open(Panel.blockBytes(node.dataset.text)).then(pkg => { place.textContent = LB.docx.describeBlock(pkg).text || t('Блок пуст.'); }).catch(report);
     }
   }, true);
   // Coming back from the document is when a selection made in Word is worth reading again.
@@ -130,27 +131,48 @@
   // ---- starting ------------------------------------------------------------------------------------------------------
   function offline(error) {
     return `<div class="page-head"><h1>License Builder</h1></div>
-      <div class="notice inline error">${icon('error')}<span><strong>Помощник License Builder не отвечает.</strong><br>Запустите приложение License Builder Helper из папки «Программы» и вернитесь сюда. ${esc(error.message)}</span></div>
-      <div class="toolbar"><button type="button" class="btn primary" data-action="retry">${icon('refresh')}Повторить</button></div>`;
+      <div class="notice inline error">${icon('error')}<span><strong>${t('Помощник License Builder не отвечает.')}</strong><br>${t('Запустите приложение License Builder Helper из папки «Программы» и вернитесь сюда.')} ${esc(error.message)}</span></div>
+      <div class="toolbar"><button type="button" class="btn primary" data-action="retry">${icon('refresh')}${t('Повторить')}</button></div>`;
   }
 
-  async function start() {
-    document.getElementById('tabs').innerHTML = ORDER.map(tab => `<button type="button" role="tab" id="tab-${tab}" data-tab-link="${tab}" aria-controls="view">${esc(Panel.views[tab].nav)}</button>`).join('');
+  let startupError;
+  function drawHeader() {
+    document.getElementById('tabs').innerHTML = ORDER.map(tab => `<button type="button" role="tab" id="tab-${tab}" data-tab-link="${tab}" aria-controls="view">${esc(t(Panel.views[tab].nav))}</button>`).join('');
     const connection = document.getElementById('connection');
-    connection.textContent = 'Соединение…';
+    connection.textContent = startupError ? t('Помощник не отвечает') : !state.status ? t('Соединение…') : state.inWord ? 'Word' : t('Без Word');
+    connection.title = startupError ? connection.textContent : state.inWord ? t('Панель открыта в Word и может размечать открытый документ.') : t('Панель открыта в браузере: документы собираются так же, разметка полей — только в Word.');
+  }
+  Panel.redrawLanguage = () => {
+    drawHeader();
+    if (startupError) { view().innerHTML = offline(startupError); return; }
+    if (!state.status) return;
+    if (state.notice?.kind === 'success') Panel.notify(null);
+    const token = document.getElementById('sync-token')?.value;
+    render();
+    if (token && document.getElementById('sync-token')) document.getElementById('sync-token').value = token;
+    Panel.renderNotice();
+  };
+
+  async function start() {
+    startupError = null;
+    Panel.language();
+    drawHeader();
+    const connection = document.getElementById('connection');
+    connection.textContent = t('Соединение…');
     try {
       state.inWord = await LB.word.available();
+      Panel.language();
       await Panel.load();
+      drawHeader();
       await Panel.recheck();
       state.notice = null;
       render();
-      connection.textContent = state.inWord ? 'Word подключён' : 'Без Word';
       connection.className = 'state on';
-      connection.title = state.inWord ? 'Панель открыта в Word и может размечать открытый документ.' : 'Панель открыта в браузере: документы собираются так же, разметка полей — только в Word.';
       if (state.status.selftest) Panel.selftest.start();
       if (state.settings.sync.auto) Panel.scheduleAutoSync();
     } catch (error) {
-      connection.textContent = 'Помощник не отвечает';
+      startupError = error;
+      drawHeader();
       connection.className = 'state';
       view().innerHTML = offline(error);
     }
@@ -169,10 +191,10 @@
     start() { document.getElementById('selftest').hidden = false; poll(); },
     stop() { document.getElementById('selftest').hidden = true; },
     async run(command) {
-      const node = selector => { const found = document.querySelector(selector); if (!found) throw new Error('В панели нет элемента: ' + selector); return found; };
+      const node = selector => { const found = document.querySelector(selector); if (!found) throw new Error(t('В панели нет элемента') + ': ' + selector); return found; };
       // A command is for the document it names. Every pane of this helper polls the same queue,
       // so the pane of another document, having got hold of it, does nothing.
-      if (command.document && command.do !== 'state' && command.document !== documentName()) throw new Error('Команда адресована документу «' + command.document + '», а эта панель открыта в «' + documentName() + '».');
+      if (command.document && command.do !== 'state' && command.document !== documentName()) throw new Error(t('Команда адресована документу') + ' «' + command.document + '», ' + t('а эта панель открыта в') + ' «' + documentName() + '».');
       switch (command.do) {
         case 'tab': await show(command.name, true); return true;
         case 'click': node(command.selector).click(); return true;
@@ -198,7 +220,7 @@
         case 'wait': await new Promise(resolve => setTimeout(resolve, Math.min(command.ms || 500, 10000))); return true;
         case 'settle': await new Promise(resolve => setTimeout(resolve, 900)); await idle(); return true;
         case 'state': return snapshot();
-        default: throw new Error('Неизвестная команда самопроверки: ' + command.do);
+        default: throw new Error(t('Неизвестная команда самопроверки') + ': ' + command.do);
       }
     },
   };
@@ -217,7 +239,7 @@
   async function idle() {
     const waiting = () => !state.busy || document.getElementById('dialog').open;
     for (let waited = 0; !waiting() && waited < 15000; waited += 50) await new Promise(resolve => setTimeout(resolve, 50));
-    if (!waiting()) throw new Error('Панель не закончила работу.');
+    if (!waiting()) throw new Error(t('Панель не закончила работу.'));
   }
   async function poll() {
     try {

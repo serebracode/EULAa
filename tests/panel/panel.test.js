@@ -49,6 +49,25 @@ test('the pane in a browser, with Word imitated', async t => {
     assert.ok(s.log.requests.every(url => url.startsWith(s.origin)), 'nothing is asked of any other computer');
   });
 
+  await t.test('Word language, manual override, hints and form values', async () => {
+    const change = language => s.evaluate(`(() => {
+      const menu = document.getElementById('language');
+      menu.value = "${language}";
+      menu.dispatchEvent(new Event('change', { bubbles: true }));
+      return document.documentElement.lang;
+    })()`);
+    assert.equal(await s.evaluate('document.documentElement.lang'), 'ru');
+    assert.equal(await change('en'), 'en');
+    assert.equal(await s.evaluate('document.querySelector("#tab-rights").textContent'), 'Rights');
+    assert.equal(await s.evaluate('document.querySelector("#f-CITY").value'), 'Минск');
+    assert.equal(await s.evaluate('document.querySelector("#view .hint").click(); document.getElementById("hint-popup").hidden'), false);
+    assert.match(await s.evaluate('document.getElementById("hint-popup").textContent'), /DOCX/);
+    await s.page({ width: 320 });
+    assert.equal(await s.evaluate('document.documentElement.lang'), 'en');
+    assert.equal(await s.evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
+    assert.equal(await change('auto'), 'ru');
+  });
+
   await t.test('a licence is filled in, checked and built into one DOCX', async () => {
     const fill = {
       NUMBER: 'СТФ-2026-042', DATE: '2 декабря 2026 года', FONT_NAME: 'Example Sans', LICENSEE: 'ООО «Ромашка»',
@@ -414,13 +433,36 @@ test('the pane in a browser, with Word imitated', async t => {
 
   await t.test('every view fits a pane of 320 and of 480 points, light and dark', async () => {
     const overflow = [];
+    async function checkStyles() {
+      const styles = await s.evaluate(`(() => {
+        const get = selector => getComputedStyle(document.querySelector(selector));
+        const body = get('body');
+        return [get('#view').paddingLeft, get('.brand').paddingLeft, get('.tabs').paddingLeft,
+          get('#view h1').fontSize, get('.tabs button').fontSize, body.fontSize,
+          [...document.querySelectorAll('#view button, #view input, #view select, #view textarea')].every(node =>
+            getComputedStyle(node).fontFamily === body.fontFamily),
+          [...document.querySelectorAll('#view input:not([type]), #view input[type=text], #view select')].every(node => getComputedStyle(node).minHeight === '32px')];
+      })()`);
+      assert.deepEqual(styles, ['12px', '12px', '12px', '16px', '13px', '13px', true, true]);
+    }
     for (const [name, tab] of [['licence', 'licence'], ['fields', 'fields'], ['rights', 'rights'], ['template', 'template'], ['sync', 'sync']]) {
       await s.act({ do: 'tab', name: tab });
       for (const width of [320, 480]) {
         const metrics = await s.shoot(name, width);
+        await checkStyles();
         if (metrics.scroll > metrics.inner || metrics.beyond.length) overflow.push({ tab, width, ...metrics });
       }
     }
+    await s.evaluate('document.getElementById("language").value = "en"; document.getElementById("language").dispatchEvent(new Event("change"))');
+    for (const tab of ['licence', 'fields', 'rights', 'template', 'sync']) {
+      await s.act({ do: 'tab', name: tab });
+      for (const width of [320, 480]) {
+        const metrics = await s.shoot(tab + '-en', width, width === 320 ? 'light' : 'dark');
+        await checkStyles();
+        if (metrics.scroll > metrics.inner || metrics.beyond.length) overflow.push({ tab, width, ...metrics });
+      }
+    }
+    await s.evaluate('document.getElementById("language").value = "auto"; document.getElementById("language").dispatchEvent(new Event("change"))');
     assert.deepEqual(overflow, [], 'nothing runs past the edge of the pane');
     await s.act({ do: 'tab', name: 'licence' });
     await s.shoot('licence', 320, 'dark');

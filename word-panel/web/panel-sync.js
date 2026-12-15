@@ -3,6 +3,7 @@
 // sides is shown and waits for a choice.
 (function (root) {
   'use strict';
+  const t = root.LBPanel.t;
   const LB = root.LB, Panel = root.LBPanel, state = Panel.state;
   const esc = Panel.esc, icon = Panel.icon;
   const { STATUS } = LB.sync;
@@ -64,7 +65,7 @@
     return out;
   }
   const readable = async (bytes, path) => {
-    if (!bytes) return ['(файла нет)'];
+    if (!bytes) return ['(' + t('файла нет)')];
     return /\.docx$/i.test(path) ? LB.docx.paragraphsText((await LB.docx.open(bytes)).doc) : Panel.toText(bytes).split('\n');
   };
   async function compare(path) {
@@ -101,15 +102,15 @@
     await readPlan().catch(error => Panel.notify(error.message, 'error'));
     state.syncLog = log;
     state.syncFailure = failure;
-    if (failure) { Panel.notify(`Синхронизация остановлена: ${failure}. Сделанное перечислено ниже.`, 'error'); return; }
+    if (failure) { Panel.notify(`${t('Синхронизация остановлена')}: ${failure}${t('. Сделанное перечислено ниже.')}`, 'error'); return; }
     const count = action => applied.filter(change => change.action === action).length;
     const one = n => n % 10 === 1 && n % 100 !== 11;
     const said = [];
-    if (count('upload')) said.push(`на GitHub ${one(count('upload')) ? 'отправлен' : 'отправлено'} ${plural(count('upload'), 'файл', 'файла', 'файлов')}`);
-    if (count('download')) said.push(`с GitHub ${one(count('download')) ? 'скачан' : 'скачано'} ${plural(count('download'), 'файл', 'файла', 'файлов')}`);
-    if (count('remove-local')) said.push(plural(count('remove-local'), 'файл удалён локально', 'файла удалены локально', 'файлов удалено локально'));
-    if (count('remove-remote')) said.push(plural(count('remove-remote'), 'файл удалён на GitHub', 'файла удалены на GitHub', 'файлов удалено на GitHub'));
-    Panel.notify(said.length ? `Синхронизировано: ${said.join(', ')}.` : 'Синхронизировано: изменений нет.', 'success');
+    if (count('upload')) said.push(`${t('на GitHub')} ${one(count('upload')) ? t('отправлен') : t('отправлено')} ${plural(count('upload'), t('файл'), t('файла'), t('файлов'))}`);
+    if (count('download')) said.push(`${t('с GitHub')} ${one(count('download')) ? t('скачан') : t('скачано')} ${plural(count('download'), t('файл'), t('файла'), t('файлов'))}`);
+    if (count('remove-local')) said.push(plural(count('remove-local'), t('файл удалён локально'), t('файла удалены локально'), t('файлов удалено локально')));
+    if (count('remove-remote')) said.push(plural(count('remove-remote'), t('файл удалён на GitHub'), t('файла удалены на GitHub'), t('файлов удалено на GitHub')));
+    Panel.notify(said.length ? `${t('Синхронизировано')}: ${said.join(', ')}.` : t('Синхронизировано: изменений нет.'), 'success');
   }
 
   // ---- the page ----------------------------------------------------------------------------------------------------
@@ -118,37 +119,37 @@
     // An address not written yet is not a wrong one: it is judged from the first letter typed.
     const problems = state.syncTouched ? LB.sync.targetProblems(sync) : [], blocked = LB.sync.targetProblems(sync).length > 0;
     const chosen = resolved(), unresolved = chosen && chosen.conflicts.length;
-    return `<div class="page-head"><h1>Синхронизация</h1><p class="lead">Библиотека лежит на этом компьютере. При желании её копию можно держать в отдельном репозитории GitHub.</p></div>
-      <section class="section" aria-labelledby="h-state"><div class="section-head"><h2 id="h-state">Состояние</h2><span class="chip ${toneOf(status())}" id="sync-chip">${esc(STATUS[status()])}</span></div>
-        <p class="help">Синхронизируются шаблоны, блоки прав с их каталогом и настройки. Собранные документы и форма лицензии остаются на этом компьютере.${state.sync.lastSync ? ` Последняя синхронизация: ${esc(Panel.when(state.sync.lastSync))}.` : ''}</p></section>
-      <section class="section" aria-labelledby="h-repo"><div class="section-head"><h2 id="h-repo">Репозиторий GitHub</h2></div>
-        <div class="field"><label for="sync-repo">Репозиторий</label><input id="sync-repo" data-sync="repo" value="${esc(sync.repo)}" placeholder="serebracode/ST-Licenses-Archive" autocomplete="off" spellcheck="false"></div>
-        <div class="field"><label for="sync-branch">Ветка данных</label><input id="sync-branch" data-sync="branch" value="${esc(sync.branch)}" placeholder="codex/word-library" autocomplete="off" spellcheck="false">
-          <p class="help${problems.length ? ' is-error' : ''}" id="sync-problems">${problems.length ? esc(problems.join(' ')) : 'Нужна отдельная ветка данных: основная ветка и репозиторий с программой не подходят.'}</p></div>
-        <div class="field"><label for="sync-token">Токен GitHub</label>
-          <div class="row"><input id="sync-token" type="password" data-token="1" autocomplete="off" spellcheck="false" placeholder="github_pat_…"><button type="button" class="btn" data-action="token-save"${blocked ? ' disabled' : ''}>${icon('key')}Сохранить в связку ключей</button></div>
-          <p class="help" id="token-state">${state.token ? 'Токен сохранён в связке ключей macOS; в библиотеке и на странице его нет.' : 'Токена нет: нужен тонкий токен с правом Contents для этого репозитория.'} <button type="button" class="link" data-action="token-drop"${state.token ? '' : ' hidden'}>Удалить токен</button></p></div>
-        <label class="switch"><input type="checkbox" data-sync-auto="1"${sync.auto ? ' checked' : ''}><span>Синхронизировать автоматически после изменений</span></label>
-        <p class="help">При конфликте автоматическая синхронизация останавливается и ждёт выбора.</p>
+    return `<div class="page-head"><h1>${t('Синхронизация')}</h1>${Panel.hint(t('Библиотека лежит на этом компьютере. При желании её копию можно держать в отдельном репозитории GitHub.'))}</div>
+      <section class="section" aria-labelledby="h-state"><div class="section-head"><h2 id="h-state">${t('Состояние')}</h2><span class="chip ${toneOf(status())}" id="sync-chip">${esc(t(STATUS[status()]))}</span></div>
+        <p class="help">${t('Синхронизируются шаблоны, блоки прав с их каталогом и настройки. Собранные документы и форма лицензии остаются на этом компьютере.')}${state.sync.lastSync ? ` ${t('Последняя синхронизация')}: ${esc(Panel.when(state.sync.lastSync))}.` : ''}</p></section>
+      <section class="section" aria-labelledby="h-repo"><div class="section-head"><h2 id="h-repo">${t('Репозиторий GitHub')}${Panel.hint(t('При конфликте автоматическая синхронизация останавливается и ждёт выбора.'))}</h2></div>
+        <div class="field"><label for="sync-repo">${t('Репозиторий')}</label><input id="sync-repo" data-sync="repo" value="${esc(sync.repo)}" placeholder="serebracode/ST-Licenses-Archive" autocomplete="off" spellcheck="false"></div>
+        <div class="field"><label for="sync-branch">${t('Ветка данных')}</label><input id="sync-branch" data-sync="branch" value="${esc(sync.branch)}" placeholder="codex/word-library" autocomplete="off" spellcheck="false">
+          <p class="help${problems.length ? ' is-error' : ''}" id="sync-problems">${problems.length ? esc(problems.map(t).join(' ')) : t('Нужна отдельная ветка данных: основная ветка и репозиторий с программой не подходят.')}</p></div>
+        <div class="field"><label for="sync-token">${t('Токен GitHub')}</label>
+          <div class="row"><input id="sync-token" type="password" data-token="1" autocomplete="off" spellcheck="false" placeholder="github_pat_…"><button type="button" class="btn" data-action="token-save"${blocked ? ' disabled' : ''}>${icon('key')}${t('Сохранить в связку ключей')}</button></div>
+          <p class="help" id="token-state">${state.token ? t('Токен сохранён в связке ключей macOS; в библиотеке и на странице его нет.') : t('Токена нет: нужен тонкий токен с правом Contents для этого репозитория.')} <button type="button" class="link" data-action="token-drop"${state.token ? '' : ' hidden'}>${t('Удалить токен')}</button></p></div>
+        <label class="switch"><input type="checkbox" data-sync-auto="1"${sync.auto ? ' checked' : ''}><span>${t('Синхронизировать автоматически после изменений')}</span></label>
+
       </section>
-      <section class="section" aria-labelledby="h-changes"><div class="section-head"><h2 id="h-changes">Изменения</h2><button type="button" class="btn subtle small" data-action="plan"${blocked || !state.token ? ' disabled' : ''}>${icon('refresh')}Проверить изменения</button></div>
-        ${plan ? `<p class="help">${esc(LB.sync.summary(chosen))}</p>${listOf(chosen)}` : '<p class="help">Нажмите «Проверить изменения»: панель сравнит библиотеку с GitHub и покажет, что уйдёт туда и что придёт откуда.</p>'}
+      <section class="section" aria-labelledby="h-changes"><div class="section-head"><h2 id="h-changes">${t('Изменения')}</h2><button type="button" class="btn subtle small" data-action="plan"${blocked || !state.token ? ' disabled' : ''}>${icon('refresh')}${t('Проверить изменения')}</button></div>
+        ${plan ? `<p class="help">${esc(Panel.syncSummary(chosen))}</p>${listOf(chosen)}` : '<p class="help">' + t('Нажмите «Проверить изменения»: панель сравнит библиотеку с GitHub и покажет, что уйдёт туда и что придёт откуда.') + '</p>'}
       </section>
-      <section class="section" aria-labelledby="h-run"><div class="section-head"><h2 id="h-run">Синхронизация</h2></div>
-        <p class="help">Перед синхронизацией в папке backups библиотеки создаётся ZIP-копия.${unresolved ? ' Для каждого конфликта выберите, какая версия остаётся.' : ''}</p>
-        <button type="button" class="btn primary" data-action="sync"${!plan || !plan.changes.length && !plan.conflicts.length || unresolved || state.syncing ? ' disabled' : ''}>${icon('sync')}Синхронизировать</button>
-        ${state.syncLog && state.syncLog.length ? `<ul class="issues">${state.syncLog.map(entry => `<li class="issue ${entry.ok ? 'ok' : 'error'}">${icon(entry.ok ? 'check' : 'error')}<span>${entry.path ? esc(entry.path) + ' — ' : ''}${esc(entry.message)}</span></li>`).join('')}</ul>` : ''}
-        ${state.conflictCopies ? `<p class="help">Версии, уступившие выбору, лежат в state/conflicts/${esc(state.conflictCopies)}.</p>` : ''}
+      <section class="section" aria-labelledby="h-run"><div class="section-head"><h2 id="h-run">${t('Синхронизация')}</h2></div>
+        <p class="help">${t('Перед синхронизацией в папке backups библиотеки создаётся ZIP-копия.')}${unresolved ? ' ' + t('Для каждого конфликта выберите, какая версия остаётся.') : ''}</p>
+        <button type="button" class="btn primary" data-action="sync"${!plan || !plan.changes.length && !plan.conflicts.length || unresolved || state.syncing ? ' disabled' : ''}>${icon('sync')}${t('Синхронизировать')}</button>
+        ${state.syncLog && state.syncLog.length ? `<ul class="issues">${state.syncLog.map(entry => `<li class="issue ${entry.ok ? 'ok' : 'error'}">${icon(entry.ok ? 'check' : 'error')}<span>${entry.path ? esc(entry.path) + ' — ' : ''}${esc(t(entry.message))}</span></li>`).join('')}</ul>` : ''}
+        ${state.conflictCopies ? `<p class="help">${t('Версии, уступившие выбору, лежат в state/conflicts')}/${esc(state.conflictCopies)}.</p>` : ''}
       </section>`;
   }
 
   function listOf(plan) {
     if (!plan.changes.length && !plan.conflicts.length) return '';
-    return `<ul class="list">${plan.changes.map(change => `<li class="row"><div class="row-main"><span class="title">${esc(change.path)}</span><span class="meta">${ACTION[change.action][1]}</span></div><span class="row-tools">${icon(ACTION[change.action][0])}</span></li>`).join('')}
-      ${plan.conflicts.map(change => `<li class="row" data-conflict="${esc(change.path)}"><div class="row-main"><span class="title">${esc(change.path)}</span><span class="meta">Изменён и здесь, и на GitHub</span>
-          <div class="row"><select data-choice="${esc(change.path)}" aria-label="Что остаётся для ${esc(change.path)}"><option value="">Выберите версию</option><option value="local"${state.syncChoices[change.path] === 'local' ? ' selected' : ''}>Оставить локальную</option><option value="remote"${state.syncChoices[change.path] === 'remote' ? ' selected' : ''}>Взять с GitHub</option></select>
-          <button type="button" class="btn subtle small" data-action="compare" data-path="${esc(change.path)}" aria-expanded="${state.diffs && state.diffs[change.path] ? 'true' : 'false'}">Сравнить</button></div>
-          ${state.diffs && state.diffs[change.path] ? `<div class="diff" tabindex="0" aria-label="Различия ${esc(change.path)}">${state.diffs[change.path].map(line => `<div class="line ${line.kind}"><span class="mark">${line.kind === 'out' ? '−' : line.kind === 'in' ? '+' : ' '}</span>${esc(line.text) || ' '}</div>`).join('')}</div>` : '<p class="help">Сравнить: строки с «−» есть только в локальной версии, с «+» — только на GitHub.</p>'}
+    return `<ul class="list">${plan.changes.map(change => `<li class="row"><div class="row-main"><span class="title">${esc(change.path)}</span><span class="meta">${t(ACTION[change.action][1])}</span></div><span class="row-tools">${icon(ACTION[change.action][0])}</span></li>`).join('')}
+      ${plan.conflicts.map(change => `<li class="row" data-conflict="${esc(change.path)}"><div class="row-main"><span class="title">${esc(change.path)}</span><span class="meta">${t('Изменён и здесь, и на GitHub')}</span>
+          <div class="row"><select data-choice="${esc(change.path)}" aria-label="${t('Что остаётся для')} ${esc(change.path)}"><option value="">${t('Выберите версию')}</option><option value="local"${state.syncChoices[change.path] === 'local' ? ' selected' : ''}>${t('Оставить локальную')}</option><option value="remote"${state.syncChoices[change.path] === 'remote' ? ' selected' : ''}>${t('Взять с GitHub')}</option></select>
+          <button type="button" class="btn subtle small" data-action="compare" data-path="${esc(change.path)}" aria-expanded="${state.diffs && state.diffs[change.path] ? 'true' : 'false'}">${t('Сравнить')}</button></div>
+          ${state.diffs && state.diffs[change.path] ? `<div class="diff" tabindex="0" aria-label="${t('Различия')} ${esc(change.path)}">${state.diffs[change.path].map(line => `<div class="line ${line.kind}"><span class="mark">${line.kind === 'out' ? '−' : line.kind === 'in' ? '+' : ' '}</span>${esc(line.text) || ' '}</div>`).join('')}</div>` : '<p class="help">' + t('Сравнить: строки с «−» есть только в локальной версии, с «+» — только на GitHub.') + '</p>'}
         </div></li>`).join('')}</ul>`;
   }
 
@@ -165,19 +166,19 @@
   const actions = {
     'token-save': async () => {
       const input = document.getElementById('sync-token');
-      if (!input.value.trim()) throw new LB.LbError('token', 'Вставьте токен GitHub в поле.');
+      if (!input.value.trim()) throw new LB.LbError('token', t('Вставьте токен GitHub в поле.'));
       const saved = await Panel.api('token/set', { ...target(), token: input.value.trim() });
       input.value = '';
       await tokenState();
       // A record of another build of the helper may have stayed in the keychain; it is not used.
-      Panel.notify(saved.stayed ? 'Токен сохранён. Запись прежней сборки помощника осталась в связке ключей и не используется.'
-        : 'Токен сохранён в связку ключей. Панель получает от помощника только ответ, есть ли он.', saved.stayed ? 'warning' : 'success');
+      Panel.notify(saved.stayed ? t('Токен сохранён. Запись прежней сборки помощника осталась в связке ключей и не используется.')
+        : t('Токен сохранён в связку ключей. Панель получает от помощника только ответ, есть ли он.'), saved.stayed ? 'warning' : 'success');
     },
     'token-drop': async () => {
-      if (!await Panel.confirm({ title: 'Удалить токен из связки ключей?', text: 'Синхронизация перестанет работать, пока не сохранён новый токен.', ok: 'Удалить' })) return;
+      if (!await Panel.confirm({ title: t('Удалить токен из связки ключей?'), text: t('Синхронизация перестанет работать, пока не сохранён новый токен.'), ok: t('Удалить') })) return;
       const removed = await Panel.api('token/delete', target());
       await tokenState();
-      if (removed.stayed) Panel.notify('Токен больше не используется. Запись прежней сборки помощника осталась в связке ключей — удалить её можно там вручную (Связка ключей → «login», служба com.serebracode.licensebuilder.helper).', 'warning');
+      if (removed.stayed) Panel.notify(t('Токен больше не используется. Запись прежней сборки помощника осталась в связке ключей — удалить её можно там вручную (Связка ключей → «login», служба com.serebracode.licensebuilder.helper).'), 'warning');
     },
     plan: async () => { await readPlan(); },
     compare: async target => { await compare(target.dataset.path); },
@@ -201,7 +202,7 @@
     state.settings.sync[target.dataset.sync] = target.dataset.sync === 'branch' ? target.value.trim() : target.value.trim().replace(/^https:\/\/github\.com\//i, '').replace(/\/+$/, '').replace(/\.git$/i, '');
     const listed = LB.sync.targetProblems(state.settings.sync);
     const problems = document.getElementById('sync-problems');
-    if (problems) { problems.textContent = listed.join(' ') || 'Нужна отдельная ветка данных: основная ветка и репозиторий с программой не подходят.'; problems.classList.toggle('is-error', !!listed.length); }
+    if (problems) { problems.textContent = listed.map(t).join(' ') || t('Нужна отдельная ветка данных: основная ветка и репозиторий с программой не подходят.'); problems.classList.toggle('is-error', !!listed.length); }
     // What may be done with the repository follows its address at once, not at the next drawing.
     const blocked = listed.length > 0;
     document.querySelectorAll('[data-action="token-save"], [data-action="plan"]').forEach(button => { button.disabled = blocked || button.dataset.action === 'plan' && !state.token; });
@@ -222,15 +223,15 @@
       if (state.syncing) return;
       try {
         const plan = await readPlan();
-        if (plan.conflicts.length) { Panel.notify('Синхронизация нашла конфликт: версия для каждого файла выбирается на вкладке «Синхронизация».', 'warning'); return; }
+        if (plan.conflicts.length) { Panel.notify(t('Синхронизация нашла конфликт: версия для каждого файла выбирается на вкладке «Синхронизация».'), 'warning'); return; }
         if (plan.changes.length) { state.conflictStamp = stamp(); await carry(plan); Panel.render(); }
-      } catch (error) { Panel.notify('Автоматическая синхронизация не удалась: ' + error.message, 'error'); }
+      } catch (error) { Panel.notify(t('Автоматическая синхронизация не удалась') + ': ' + error.message, 'error'); }
     }, 4000);
   };
 
   Panel.views.sync = {
     tab: 'sync', nav: 'Синхронизация', title: 'Синхронизация', render, actions, input, change,
-    status: () => ({ key: status(), label: STATUS[status()] }),
+    status: () => ({ key: status(), label: t(STATUS[status()]) }),
     snapshot: () => ({ status: status(), target: { ...state.settings.sync }, token: !!state.token,
       plan: state.syncPlan && { status: state.syncPlan.status, summary: LB.sync.summary(state.syncPlan), changes: state.syncPlan.changes.map(change => change.action + ' ' + change.path), conflicts: state.syncPlan.conflicts.map(change => change.path) },
       log: state.syncLog, lastSync: state.sync.lastSync }),

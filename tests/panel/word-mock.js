@@ -298,7 +298,7 @@
             return Promise.resolve(host);
           },
           context: {
-            host: 'Word', platform: 'Mac',
+            host: 'Word', platform: 'Mac', displayLanguage: 'ru-RU',
             requirements: { isSetSupported: () => true },
             document: {
               get url() { return state.url; },
