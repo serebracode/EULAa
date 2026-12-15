@@ -196,6 +196,8 @@ test('the pane in a browser, with Word imitated', async t => {
     assert.deepEqual([state.view.document.zone, state.view.document.zoneNote.paragraphs, state.view.document.zoneNote.numbered], [true, 13, true]);
     assert.match(state.notice.message, /Назначено: 13 абзацев, списком/);
     await s.act({ do: 'click', selector: '[data-action="refresh"]' });
+    state = await s.snapshot();
+    assert.deepEqual([state.view.document.zone, state.view.document.zoneNote.paragraphs, state.view.document.zoneNote.numbered], [true, 13, true], 'refresh recounts the saved zone');
     assert.equal(await s.evaluate('__mockWord.text()'), whole, 'a zone changes no letter');
 
     // The document becomes the library's template.

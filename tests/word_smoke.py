@@ -215,10 +215,11 @@ def pane(command, seconds=60):
     wanted, limit = reply['id'], time.time() + seconds
     while time.time() < limit:
         status, reply = api('selftest/take', {}, seconds=30)
-        if status == 200 and reply.get('id') == wanted:
-            if not reply.get('ok'):
-                raise Smoke('The pane did not do %s: %s' % (command, reply.get('error')))
-            return reply.get('value')
+        result = reply.get('result') if status == 200 else None
+        if isinstance(result, dict) and result.get('id') == wanted:
+            if not result.get('ok'):
+                raise Smoke('The pane did not do %s: %s' % (command, result.get('error')))
+            return result.get('value')
         time.sleep(0.3)
     raise Smoke('The pane in Word did not answer in %s s: %s' % (seconds, command))
 

@@ -152,7 +152,7 @@
     refresh: async () => {
       await Panel.refreshDocument();
       // Saved since it was assigned: the place of article 3 can be counted now.
-      if (state.document && state.document.zoneCheck && !state.document.zoneCheck.paragraphs) await checkZone().catch(() => {});
+      if (state.document && state.document.controls.some(control => control.tag === ZONE)) await checkZone().catch(() => {});
     },
     'make-field': async () => {
       const doc = state.document, list = fields(), selected = (await selection()).trim();
