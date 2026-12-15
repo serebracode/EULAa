@@ -21,11 +21,10 @@ Windows, Pages, and Google Docs integrations are not implemented yet.
 
 1. Build or open `release/word-panel/EULAa.pkg`.
 2. Install it by double-clicking the package.
-3. Launch `EULAa Helper.app` from Applications and choose **Connect Word**.
-4. Restart Word with documents saved, then open a DOCX template.
-5. Mark fields and the Article 3 insertion point in the Template tab. Save the template to the local library.
-6. In the Licence tab, select the rights blocks, fill the fields, choose **Check**, and then **Build one DOCX**.
-7. The helper saves and opens `Contract <number>.docx` in the library `output` folder. The single file contains contract, invoice, and acceptance certificate.
+3. Restart Word with documents saved, then open a DOCX template. The installer has already prepared the local service and Word manifest.
+4. Mark fields and the Article 3 insertion point in the Template tab. Save the template to the local library.
+5. In the Licence tab, select the rights blocks, fill the fields, choose **Check**, and then **Build one DOCX**.
+6. The helper saves and opens `Contract <number>.docx` in the library `output` folder. The single file contains contract, invoice, and acceptance certificate.
 
 The pane supports RU and EN. **Auto** follows Word’s display language, with English as the fallback. The choice is stored locally. Short explanations are available through the `?` buttons.
 
@@ -60,8 +59,8 @@ Do not publish client documents, credentials, personal data, tokens, or private 
 
 | Symptom | Check |
 | --- | --- |
-| Pane does not load | Start EULAa Helper, check `https://localhost:43127`, and restart Word after connecting it. |
-| Add-in loading error | Start the helper, choose **Connect Word**, then choose **Retry** in the pane. |
+| Pane does not load | Restart Word. If it still does not load, open EULAa Helper from Applications once and use its repair/connect action. |
+| Add-in loading error | Open EULAa Helper from Applications, use its repair/connect action, then choose **Retry** in the pane. |
 | Fields are missing | Select text in Word and choose **Read**. VBA bookmarks are not pane fields. |
 | No rights appear | Add DOCX blocks in the Rights library, give them unique codes, and activate them. |
 | Build is blocked | Complete required fields and resolve dependency or incompatibility messages. |

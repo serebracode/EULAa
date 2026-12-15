@@ -8,9 +8,9 @@ case "$uid" in ''|*[!0-9]*) exit 0 ;; esac
 [ "$uid" -ge 501 ] || exit 0
 
 # Register in the logged-in user's GUI session, never run the helper as root.
-# Setup failure does not roll back the installed bundle: the settings window offers the same action.
+# Setup failure does not roll back the installed bundle: the helper can repair the setup later.
 if ! /bin/launchctl asuser "$uid" /usr/bin/sudo -H -u "#$uid" -- \
-  "$app/Contents/MacOS/LicenseBuilderHelper" --enable-background; then
-  printf '%s\n' 'EULAa: enable background launch in the helper settings.' >&2
+  "$app/Contents/MacOS/LicenseBuilderHelper" --install; then
+  printf '%s\n' 'EULAa: automatic Word setup needs one manual repair in EULAa Helper.' >&2
 fi
 exit 0

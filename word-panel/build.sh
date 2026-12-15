@@ -86,4 +86,4 @@ built="$("$app/Contents/MacOS/$executable" --version)"
 [ "$built" = "$version" ] || { echo "The built helper says it is $built; the sources say $version." >&2; exit 1; }
 echo "Built EULAa Helper $version: $app"
 echo "  $(xcrun lipo -archs "$app/Contents/MacOS/$executable") · $(codesign -d -r- "$app" 2>&1 | sed -n 's/^designated => //p')"
-echo "To install: copy the app to «Программы», open it, press «Подключить Word»."
+echo "To install manually: copy the app to «Программы». The package installer performs Word setup automatically."

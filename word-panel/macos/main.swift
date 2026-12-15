@@ -20,6 +20,17 @@ do {
             smokeLibrary = root
         case "--background":
             break
+        case "--install":
+            // First installation is silent from the user's point of view: prepare the local
+            // certificate, sideload the manifest and register the background agent.
+            try LocalIdentity.prepare()
+            if !LocalIdentity.isTrusted() { try LocalIdentity.trust() }
+            if let resource = Bundle.main.resourceURL {
+                let manifest = resource.appendingPathComponent("manifest.xml")
+                if FileManager.default.fileExists(atPath: manifest.path) { _ = try WordManifest.install(from: manifest) }
+            }
+            try HelperApp.setBackground(true)
+            exit(0)
         case "--enable-background", "--disable-background":
             try HelperApp.setBackground(arguments[1] == "--enable-background")
             exit(0)
