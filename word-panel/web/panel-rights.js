@@ -1,4 +1,4 @@
-// License Builder — the «База прав» view: the blocks article 3 is made of.
+// EULAa — the «База прав» view: the blocks article 3 is made of.
 (function (root) {
   'use strict';
   const t = root.LBPanel.t;

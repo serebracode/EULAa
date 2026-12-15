@@ -1,4 +1,4 @@
-// License Builder — the pane: how it starts, moves between its views and answers the user.
+// EULAa — the pane: how it starts, moves between its views and answers the user.
 (function (root) {
   'use strict';
   const t = root.LBPanel.t;
@@ -130,8 +130,8 @@
 
   // ---- starting ------------------------------------------------------------------------------------------------------
   function offline(error) {
-    return `<div class="page-head"><h1>License Builder</h1></div>
-      <div class="notice inline error">${icon('error')}<span><strong>${t('Помощник License Builder не отвечает.')}</strong><br>${t('Запустите приложение License Builder Helper из папки «Программы» и вернитесь сюда.')} ${esc(error.message)}</span></div>
+    return `<div class="page-head"><h1>EULAa</h1></div>
+      <div class="notice inline error">${icon('error')}<span><strong>${t('Помощник EULAa не отвечает.')}</strong><br>${t('Запустите приложение EULAa Helper из папки «Программы» и вернитесь сюда.')} ${esc(error.message)}</span></div>
       <div class="toolbar"><button type="button" class="btn primary" data-action="retry">${icon('refresh')}${t('Повторить')}</button></div>`;
   }
 

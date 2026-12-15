@@ -14,7 +14,7 @@ mkdir -p "$logs"
 python="${STF_PYTHON:-python3}"
 
 if [ -z "${LB_HELPER_BIN:-}" ]; then
-  app="$repo/release/word-panel/License Builder Helper.app"
+  app="$repo/release/word-panel/EULAa Helper.app"
   [ -x "$app/Contents/MacOS/LicenseBuilderHelper" ] || "$repo/word-panel/build.sh" > /dev/null
   LB_HELPER_BIN="$app/Contents/MacOS/LicenseBuilderHelper"
 fi

@@ -1,4 +1,4 @@
-// License Builder — shared domain core: dates, money in words, ids.
+// EULAa — shared domain core: dates, money in words, ids.
 // A plain browser script, also loaded by the Node tests. Attaches to globalThis.LB.
 (function (root) {
   'use strict';

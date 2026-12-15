@@ -24,7 +24,7 @@ struct GitHub {
     init(repo: String, branch: String, token: String, origin: String = GitHub.origin) throws {
         let repository = try GitHub.normalize(repo)
         guard branch.range(of: "^[A-Za-z0-9][A-Za-z0-9._/-]*$", options: .regularExpression) != nil else { throw problem("target", "Неверное имя ветки.") }
-        guard !["main", "master"].contains(branch.lowercased()), repository.split(separator: "/").last?.lowercased() != "licensebuilder" else {
+        guard !["main", "master"].contains(branch.lowercased()), !["licensebuilder", "eulaa"].contains(repository.split(separator: "/").last?.lowercased() ?? "") else {
             throw problem("target", "Основная ветка и репозиторий с программой запрещены.")
         }
         guard !token.isEmpty, !token.contains(where: { $0.isWhitespace || $0.isNewline }) else { throw problem("token", "Сначала сохраните токен GitHub в связку ключей.") }
@@ -58,7 +58,7 @@ struct GitHub {
         if let body { request.httpBody = try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys]) }
         request.timeoutInterval = 60
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("LicenseBuilder/" + helperVersion, forHTTPHeaderField: "User-Agent")
+        request.setValue("EULAa/" + helperVersion, forHTTPHeaderField: "User-Agent")
         request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }

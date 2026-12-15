@@ -37,7 +37,7 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if !background { openWindow() }
         do { try start() } catch {
             if background {
-                NSLog("License Builder: %@", String(describing: error))
+                NSLog("EULAa: %@", String(describing: error))
                 exit(1)
             }
             show(String(describing: error))
@@ -87,7 +87,7 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         do {
             var lines: [String] = []
             if !LocalIdentity.isTrusted() { try LocalIdentity.trust(); lines.append("macOS доверяет локальному сертификату.") }
-            if let manifest { lines.append(try WordManifest.install(from: manifest) ? "Надстройка License Builder установлена для Word." : "Надстройка License Builder уже установлена.") }
+            if let manifest { lines.append(try WordManifest.install(from: manifest) ? "Надстройка EULAa установлена для Word." : "Надстройка EULAa уже установлена.") }
             lines.append("Сохраните документы и перезапустите Word. Панель открывается в совместимом шаблоне.")
             return lines.joined(separator: "\n")
         } catch { return String(describing: error) }
@@ -116,7 +116,7 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
         panel.prompt = "Выбрать"
-        panel.message = "Папка библиотеки License Builder"
+        panel.message = "Папка библиотеки EULAa"
         guard panel.runModal() == .OK, let url = panel.url else { return "Папка не изменена." }
         UserDefaults.standard.set(url.path, forKey: HelperApp.libraryKey)
         do { try openLibrary(); restart(); return "Библиотека: \(url.path)" } catch { return String(describing: error) }
@@ -185,10 +185,10 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         let frame = NSRect(x: 0, y: 0, width: 620, height: 560)
         let window = NSWindow(contentRect: frame, styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        window.title = "License Builder — локальный помощник"
+        window.title = "EULAa — локальный помощник"
         window.delegate = self
         window.isReleasedWhenClosed = false
-        let heading = NSTextField(labelWithString: "License Builder работает на этом Mac")
+        let heading = NSTextField(labelWithString: "EULAa работает на этом Mac")
         heading.font = .boldSystemFont(ofSize: 18)
         let intro = NSTextField(wrappingLabelWithString: "Панель открывается внутри Word и общается только с этим помощником. Шаблоны, база прав и настройки лежат в папке библиотеки на этом компьютере; сеть используется только при включении синхронизации.")
         let stack = NSStackView(views: [

@@ -29,7 +29,7 @@ from pathlib import Path
 from xml.etree import ElementTree as E
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = ROOT / 'release/word-panel/License Builder Helper.app'
+APP = ROOT / 'release/word-panel/EULAa Helper.app'
 HELPER = APP / 'Contents/MacOS/LicenseBuilderHelper'
 CERTIFICATE = Path.home() / 'Library/Application Support/LicenseBuilderHelper'
 TEMPLATE = Path.home() / '_STF/Contract-Ru/STF_Базовая_offline.docx'

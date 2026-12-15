@@ -1,4 +1,4 @@
-# Панель License Builder внутри Word: передача работы
+# Панель EULAa внутри Word: передача работы
 
 **Задание для продолжения:** [next-agent-word-task.md](next-agent-word-task.md).
 
@@ -51,7 +51,7 @@
 
 ## 1. Задача и ограничения
 
-Цель — License Builder как полностью рабочее локальное средство для Microsoft Word на macOS и Windows. Главный интерфейс — панель Office.js внутри Word, которую обслуживает локальный помощник на `https://localhost:43127`. Без Electron, без обязательных Vercel и GitHub Actions; сборка и проверки выполняются на компьютере разработчика. Исходный шаблон: `~/_STF/Contract-Ru/STF_Базовая_offline.docx` (Content Controls в нём нет; он ссылается на надстройку с Id `72f2ada4-6ddb-456f-8f8d-4c409e1281c8`, поэтому Word открывает панель вместе с документом).
+Цель — EULAa как полностью рабочее локальное средство для Microsoft Word на macOS и Windows. Главный интерфейс — панель Office.js внутри Word, которую обслуживает локальный помощник на `https://localhost:43127`. Без Electron, без обязательных Vercel и GitHub Actions; сборка и проверки выполняются на компьютере разработчика. Исходный шаблон: `~/_STF/Contract-Ru/STF_Базовая_offline.docx` (Content Controls в нём нет; он ссылается на надстройку с Id `72f2ada4-6ddb-456f-8f8d-4c409e1281c8`, поэтому Word открывает панель вместе с документом).
 
 Что нельзя:
 
@@ -69,7 +69,7 @@
 
 - `word-panel/web/` — панель: `index.html`, `panel.css`, `panel.js` (виды, диалоги, самопроверка), `panel-core.js` (обращение к помощнику, библиотека), `panel-licence.js`, `panel-rights.js`, `panel-template.js`, `panel-sync.js`, `support.html` и `support.js`. Ядро — `word-panel/web/lb/*.js`: DOCX, поля, права, сборка, синхронизация, изменения разметки, работа с открытым документом через Word.
 - `word-panel/macos/*.swift` — помощник: HTTPS-сервер с проверкой `Origin`, локальный API, библиотека в папке, Связка ключей, клиент GitHub, локальный сертификат, окно и пункт строки меню, мост самопроверки.
-- `word-panel/manifest.xml` (версия 3.0.0.0, группа «Шрифтовые лицензии», кнопка «License Builder»), `word-panel/sdk-lock.json`, `word-panel/fetch-sdk.py`, `word-panel/build.sh`.
+- `word-panel/manifest.xml` (версия 3.0.0.0, группа «Шрифтовые лицензии», кнопка «EULAa»), `word-panel/sdk-lock.json`, `word-panel/fetch-sdk.py`, `word-panel/build.sh`.
 - `word-panel/seed/` — стартовая библиотека: шаблоны `contract`, `invoice`, `act` с полями, 16 блоков прав, `rights/catalogue.json`, `state/settings.json`. Её строит `scripts/prepare-library.py` из `~/_STF/Contract-Ru`, ничего там не меняя.
 - Тесты: `tests/js/*.test.js`, `tests/test_word_panel_helper.py`, `tests/test_word_panel_seed.py`, `tests/panel/*.js`, `tests/run_all.sh`, `tests/word_smoke.py`.
 - Проба `experiments/local-panel/` стала основной реализацией: файлы перенесены в `word-panel/`, проверочные файлы пробы удалены, её README лежит в `docs/history/local-panel-probe.md`.
@@ -79,7 +79,7 @@
 ## 3. Сборка и проверки
 
 ```
-LB_SDK_OFFLINE=1 word-panel/build.sh      # → release/word-panel/License Builder Helper.app
+LB_SDK_OFFLINE=1 word-panel/build.sh      # → release/word-panel/EULAa Helper.app
 tests/run_all.sh                          # все наборы на собранном помощнике; логи в release/word-panel/test-logs/
 python3 -I tests/word_smoke.py            # настоящий Word; нужен разблокированный экран (см. раздел 5)
 ```
@@ -111,7 +111,7 @@ python3 -I tests/word_smoke.py            # настоящий Word; нужен 
 
 - Сценарии панели в настоящем Word: «Сделать полем», «Связать с существующим», «Место статьи 3», сохранение документа как шаблона, сборка из панели, автоматическое открытие собранных документов. Всё это проверено только с имитацией Word.
 - Как Word на Mac понимает отдельные вызовы: отдаёт ли `getFileAsync` сохранённый файл или текущее состояние; что делает `ContentControl.delete(keepContents)`; создаёт ли `insertContentControl` блочный элемент на выделении из нескольких абзацев; работают ли `customXmlParts`. В коде есть защиты на случай иного поведения (`LB.word.file`, `LB.word.remove`), но они не срабатывали в настоящем Word.
-- Кнопка «License Builder» на ленте и установка манифеста: приложение-помощник запускалось один раз, при этом macOS показал системные запросы (доступ к папке Word и запрос Связки ключей). Они остались без ответа, помощник был закрыт. Установлен ли манифест — неизвестно: папку Word из оболочки не прочитать.
+- Кнопка «EULAa» на ленте и установка манифеста: приложение-помощник запускалось один раз, при этом macOS показал системные запросы (доступ к папке Word и запрос Связки ключей). Они остались без ответа, помощник был закрыт. Установлен ли манифест — неизвестно: папку Word из оболочки не прочитать.
 - Windows: не запускалось ни разу. Тот же манифест и тот же интерфейс — только заявление, не проверка.
 - Холодный старт без интернета — нет (см. раздел 3).
 - Токен после пересборки: проверено только с имитацией «другой сборки» (`LB_TEST_OTHER_BUILD`). Поведение настоящей второй сборки в приложении не проверялось.
@@ -145,8 +145,8 @@ python3 -I tests/word_smoke.py            # настоящий Word; нужен 
 - **Имена файлов на APFS разложены** (NFD): «Счёт» на диске — `е` плюс диерезис. Сравнивать после `normalize('NFC')`.
 - **Текст из Word.** `osascript` отдаёт концы абзацев как CR; чтение вывода в текстовом режиме Python превращает их в LF. Декодировать вручную. В zsh `\n` в одинарных кавычках — буквальные два символа: AppleScript писать в файл или через heredoc.
 - **Снимки экрана и окна.** `screencapture` запрещён, System Events не всегда перечисляет окна и процессы.
-- **Порт 43127.** Раньше его занимал помощник пробы из `~/Downloads/License Builder Local Panel.app`; 2026-12-14 он был остановлен.
-- Локальный сертификат скопирован у пробы: `~/Library/Application Support/LicenseBuilderHelper/`, тема «License Builder Local Panel Probe», действует до 2027-01-06. Его доверие пользователем уже дано, новым сертификатом пользоваться не проверялось.
+- **Порт 43127.** Раньше его занимал помощник пробы из `~/Downloads/EULAa Local Panel.app`; 2026-12-14 он был остановлен.
+- Локальный сертификат скопирован у пробы: `~/Library/Application Support/LicenseBuilderHelper/`, тема «EULAa Local Panel Probe», действует до 2027-01-06. Его доверие пользователем уже дано, новым сертификатом пользоваться не проверялось.
 
 ## 8. Состояние компьютера на момент передачи
 

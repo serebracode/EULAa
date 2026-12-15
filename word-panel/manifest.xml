@@ -6,7 +6,7 @@
   <Version>0.1.0.0</Version>
   <ProviderName>SerebroCode · Denis Serebryakov</ProviderName>
   <DefaultLocale>ru-RU</DefaultLocale>
-  <DisplayName DefaultValue="License Builder · локальная панель"/>
+  <DisplayName DefaultValue="EULAa · локальная панель"/>
   <Description DefaultValue="Шрифтовые лицензии: разметка шаблонов и сборка документов на этом компьютере."/>
   <IconUrl DefaultValue="https://localhost:43127/icons/icon-64.png"/>
   <SupportUrl DefaultValue="https://serebryakov.com"/>

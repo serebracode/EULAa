@@ -1,4 +1,4 @@
-// License Builder — the «Настроить шаблон» view, where fields are marked in the open document,
+// EULAa — the «Настроить шаблон» view, where fields are marked in the open document,
 // and the «Поля документа» view, the catalogue of what the library's templates hold.
 (function (root) {
   'use strict';
@@ -95,7 +95,7 @@
 
   function render() {
     if (!state.inWord) return `<div class="page-head"><h1>${t('Настроить шаблон')}</h1></div>
-      <div class="notice inline">${icon('info')}<span>${t('Поля размечаются в документе, открытом в Word. Откройте документ и нажмите на ленте Word кнопку «License Builder».')}</span></div>
+      <div class="notice inline">${icon('info')}<span>${t('Поля размечаются в документе, открытом в Word. Откройте документ и нажмите на ленте Word кнопку «EULAa».')}</span></div>
       <details class="more"><summary>${t('Открыть шаблон из библиотеки')}</summary><div class="toolbar">${Panel.ROLES.map(([role, title]) => `<button type="button" class="btn" data-action="open-template" data-role="${role}"${state.templates[role] ? '' : ' disabled'}>${icon('folder')}${t(title)}</button>`).join('')}</div></details>`;
     // Word has not let the open document be read: said so, and nothing here is drawn half-way.
     if (!state.document) return `<div class="page-head"><h1>${t('Настроить шаблон')}</h1></div>

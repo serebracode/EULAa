@@ -174,7 +174,7 @@ final class LocalServer {
         guard ["localhost:\(port)", "127.0.0.1:\(port)"].contains(request.header("host").lowercased()) else { return .refused(403, "Этот адрес не обслуживается.") }
         if request.path.hasPrefix("/api/") || request.path == "/health" {
             guard request.header("origin") == origin || request.header("referer").hasPrefix(origin + "/") else {
-                return .refused(403, "Локальный API доступен только панели License Builder.")
+                return .refused(403, "Локальный API доступен только панели EULAa.")
             }
             return api(request)
         }

@@ -1,5 +1,5 @@
-// License Builder — the pane in Word: what every part of it shares.
-// The pane talks to License Builder Helper on this computer and to nothing else. The helper
+// EULAa — the pane in Word: what every part of it shares.
+// The pane talks to EULAa Helper on this computer and to nothing else. The helper
 // serves the page, keeps the library and holds the GitHub token; the program itself is here.
 (function (root) {
   'use strict';
@@ -28,7 +28,7 @@
   async function api(path, body) {
     let response;
     try { response = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }); }
-    catch (error) { throw new LB.LbError('offline', t('Помощник License Builder не отвечает.')); }
+    catch (error) { throw new LB.LbError('offline', t('Помощник EULAa не отвечает.')); }
     let reply;
     try { reply = await response.json(); }
     catch (error) { throw new LB.LbError('helper', t('Помощник ответил иначе, чем ждёт панель (HTTP') + ' ' + response.status + ').'); }

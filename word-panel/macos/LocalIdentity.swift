@@ -6,7 +6,7 @@ enum LocalIdentity {
     static var folder: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/LicenseBuilderHelper") }
     // The certificate of the earlier local probe: the user has already given trust to it.
     static let earlier = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/LicenseBuilderPanelProbe")
-    static let subject = "License Builder Local"
+    static let subject = "EULAa Local"
     // Long enough to be forgotten for a year, short enough for every rule Apple applies to it.
     static let days = 397
     static let files = ["cert.pem", "identity.p12", "key.pem", "password"]

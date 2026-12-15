@@ -1,7 +1,7 @@
 import AppKit
 import Darwin
 
-// License Builder Helper: serves the Word panel from this computer over HTTPS and gives it a
+// EULAa Helper: serves the Word panel from this computer over HTTPS and gives it a
 // local API. Opening the app shows settings. launchd uses --background to omit the window.
 do {
     let arguments = CommandLine.arguments

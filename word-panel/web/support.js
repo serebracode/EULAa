@@ -27,7 +27,7 @@
       $('facts').innerHTML = facts.map(([name, value]) => `<div><dt>${name}</dt><dd>${value(status)}</dd></div>`).join('');
     } catch (error) {
       $('connection').textContent = 'Помощник не отвечает';
-      notice('Помощник License Builder не отвечает: ' + error.message + ' Запустите его из папки «Программы» и обновите страницу.', 'error');
+      notice('Помощник EULAa не отвечает: ' + error.message + ' Запустите его из папки «Программы» и обновите страницу.', 'error');
       $('facts').innerHTML = '';
     }
   }

@@ -1,4 +1,4 @@
-// License Builder — ZIP reading and writing for DOCX packages.
+// EULAa — ZIP reading and writing for DOCX packages.
 // Uses the web stream compression APIs (DecompressionStream / CompressionStream, raw deflate),
 // which Word's task pane views and Node both provide, so tests run the very same code.
 (function (root) {

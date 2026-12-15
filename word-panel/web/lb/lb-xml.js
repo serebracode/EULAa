@@ -1,4 +1,4 @@
-// License Builder — a small XML DOM for WordprocessingML.
+// EULAa — a small XML DOM for WordprocessingML.
 // Word documents need no DTD and only the five built-in entities, so a compact reader and writer
 // cover them in the browser and in Node alike, with namespace prefixes kept exactly as written.
 (function (root) {

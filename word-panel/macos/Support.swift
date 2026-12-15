@@ -1,7 +1,7 @@
 import Foundation
 
 let helperVersion = "3.0.0"
-let helperName = "License Builder Helper"
+let helperName = "EULAa Helper"
 
 struct HelperError: Error, CustomStringConvertible, LocalizedError {
     let code: String

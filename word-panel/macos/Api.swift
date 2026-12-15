@@ -144,7 +144,7 @@ final class Api {
             panel.canCreateDirectories = folder
             panel.allowsMultipleSelection = false
             panel.prompt = "Выбрать"
-            panel.message = folder ? "Папка библиотеки License Builder" : "Документ Word для библиотеки License Builder"
+            panel.message = folder ? "Папка библиотеки EULAa" : "Документ Word для библиотеки EULAa"
             if !folder { panel.allowedContentTypes = [UTType(filenameExtension: "docx") ?? .data] }
             guard panel.runModal() == .OK, let url = panel.url else { done(); return }
             var result: [String: Any] = ["name": url.lastPathComponent, "path": url.path]

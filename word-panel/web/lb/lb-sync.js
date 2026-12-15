@@ -1,4 +1,4 @@
-// License Builder — GitHub sync as a three-way comparison: the local library, GitHub, and the
+// EULAa — GitHub sync as a three-way comparison: the local library, GitHub, and the
 // state both were in after the last sync. A file changed on one side moves to the other; a file
 // changed on both is a conflict and waits for the user to choose.
 (function (root) {

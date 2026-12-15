@@ -1,8 +1,8 @@
-# License Builder for Microsoft Word
+# EULAa
 
 By Denis Serebryakov · [SerebroCode](https://serebryakov.com)
 
-License Builder is a local Word add-in for marking DOCX templates, choosing rights blocks, and assembling the contract, invoice, and acceptance certificate into **one DOCX file**. The helper opens the finished document in Word.
+EULAa is a local Word add-in for marking DOCX templates, choosing rights blocks, and assembling the contract, invoice, and acceptance certificate into **one DOCX file**. The helper opens the finished document in Word.
 
 The current interface is an Office.js task pane for Word on macOS. VBA/DOTM remains a separate fallback. Electron, Vercel, and a mandatory online service are not used.
 
@@ -17,9 +17,9 @@ Windows, Pages, and Google Docs integrations are not implemented yet.
 
 ## Quick start on macOS
 
-1. Build or open `release/word-panel/License Builder for Word.pkg`.
+1. Build or open `release/word-panel/EULAa.pkg`.
 2. Install it by double-clicking the package.
-3. Launch `License Builder Helper.app` from Applications and choose **Connect Word**.
+3. Launch `EULAa Helper.app` from Applications and choose **Connect Word**.
 4. Restart Word with documents saved, then open a DOCX template.
 5. Mark fields and the Article 3 insertion point in the Template tab. Save the template to the local library.
 6. In the Licence tab, select the rights blocks, fill the fields, choose **Check**, and then **Build one DOCX**.
@@ -29,7 +29,7 @@ The pane supports RU and EN. **Auto** follows Word’s display language, with En
 
 See [docs/quick-start.md](docs/quick-start.md), [docs/word-installer.md](docs/word-installer.md), and [docs/troubleshooting.md](docs/troubleshooting.md).
 
-Add-in source: [Word manifest](word-panel/manifest.xml) · [local macOS package build](word-panel/build-pkg.sh).
+Add-in source: [Word manifest](word-panel/manifest.xml) · [local macOS package build](word-panel/build-pkg.sh) · [GitHub repository](https://github.com/serebracode/EULAa).
 
 ## Build locally
 
@@ -58,7 +58,7 @@ Do not publish client documents, credentials, personal data, tokens, or private 
 
 | Symptom | Check |
 | --- | --- |
-| Pane does not load | Start License Builder Helper, check `https://localhost:43127`, and restart Word after connecting it. |
+| Pane does not load | Start EULAa Helper, check `https://localhost:43127`, and restart Word after connecting it. |
 | Add-in loading error | Start the helper, choose **Connect Word**, then choose **Retry** in the pane. |
 | Fields are missing | Select text in Word and choose **Read**. VBA bookmarks are not pane fields. |
 | No rights appear | Add DOCX blocks in the Rights library, give them unique codes, and activate them. |

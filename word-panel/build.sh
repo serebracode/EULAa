@@ -1,8 +1,8 @@
 #!/bin/bash
-# Builds License Builder Helper: the app that serves the pane of License Builder inside Word
+# Builds EULAa Helper: the app that serves the pane of EULAa inside Word
 # from this computer. Everything is built here; nothing is published anywhere.
 #
-#   word-panel/build.sh [folder for the app]        → <folder>/License Builder Helper.app
+#   word-panel/build.sh [folder for the app]        → <folder>/EULAa Helper.app
 #
 # Needs Xcode's command line tools and Python 3. The Office library the page loads is the
 # original Microsoft one, pinned by SHA-256 in sdk-lock.json: it is downloaded once and after
@@ -11,7 +11,7 @@ set -euo pipefail
 
 source="$(cd "$(dirname "$0")" && pwd)"
 output="${1:-"$(cd "$source/.." && pwd)/release/word-panel"}"
-app="$output/License Builder Helper.app"
+app="$output/EULAa Helper.app"
 identifier="com.serebracode.licensebuilder.helper"
 executable="LicenseBuilderHelper"
 minimum="15.0"
@@ -54,8 +54,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key><string>icon</string>
   <key>CFBundleIdentifier</key><string>$identifier</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>License Builder Helper</string>
-  <key>CFBundleDisplayName</key><string>License Builder Helper</string>
+  <key>CFBundleName</key><string>EULAa Helper</string>
+  <key>CFBundleDisplayName</key><string>EULAa Helper</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>
@@ -84,6 +84,6 @@ codesign --verify --deep --strict "$app"
 
 built="$("$app/Contents/MacOS/$executable" --version)"
 [ "$built" = "$version" ] || { echo "The built helper says it is $built; the sources say $version." >&2; exit 1; }
-echo "Built License Builder Helper $version: $app"
+echo "Built EULAa Helper $version: $app"
 echo "  $(xcrun lipo -archs "$app/Contents/MacOS/$executable") · $(codesign -d -r- "$app" 2>&1 | sed -n 's/^designated => //p')"
 echo "To install: copy the app to «Программы», open it, press «Подключить Word»."

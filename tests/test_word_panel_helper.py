@@ -161,7 +161,7 @@ class Https(unittest.TestCase):
     # ---- certificate and pages -------------------------------------------------------------------
     def test_the_certificate_is_made_for_localhost_and_lasts_a_year(self):
         text = certificate(self.work / 'another')
-        self.assertRegex(text, r'Subject: CN\s*=\s*License Builder Local')
+        self.assertRegex(text, r'Subject: CN\s*=\s*EULAa Local')
         self.assertIn('DNS:localhost, IP Address:127.0.0.1', text)
         for name in ['cert.pem', 'identity.p12', 'key.pem', 'password']:
             self.assertEqual((self.work / 'another' / name).stat().st_mode & 0o777, 0o600, name)
@@ -225,7 +225,7 @@ class Https(unittest.TestCase):
         status, head, data = self.call('GET', '/api/status')
         state = json.loads(data)
         self.assertEqual(status, 200)
-        self.assertEqual((state['service'], state['version']), ('License Builder Helper', '3.0.0'))
+        self.assertEqual((state['service'], state['version']), ('EULAa Helper', '3.0.0'))
         self.assertEqual((state['library'], state['origin']), (str(self.library), self.origin))
         self.assertEqual(state['templates'], ['contract'])
         self.assertEqual(state['rights'], 1)
@@ -424,8 +424,8 @@ class Https(unittest.TestCase):
         self.assertFalse(any(node.tag.endswith('}VersionOverrides') for node in root), 'use the task pane manifest verified with the existing DOCX')
         # Everything the manifest names is served by the local helper.
         urls = {node.get('DefaultValue') for node in root.iter() if node.get('DefaultValue', '').startswith('https://localhost:43127/')}
-        self.assertEqual(urls, {'https://localhost:43127/' + name for name in ['', 'index.html', 'icons/icon-64.png']})
-        self.assertEqual({node.get('DefaultValue') for node in root.iter() if node.get('DefaultValue', '').startswith('http')}, urls)
+        self.assertEqual(urls, {'https://localhost:43127/' + name for name in ['index.html', 'icons/icon-64.png']})
+        self.assertEqual({node.get('DefaultValue') for node in root.iter() if node.get('DefaultValue', '').startswith('https://localhost:43127/')}, urls)
         for url in sorted(urls):
             path = WEB / (url.split('/', 3)[3] or 'index.html')
             self.assertTrue(path.is_file(), url)

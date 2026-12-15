@@ -4,7 +4,7 @@
 Word
  └─ Office.js панель
      └─ HTTPS localhost:43127
-         └─ License Builder Helper
+         └─ EULAa Helper
              ├─ локальная библиотека DOCX
              ├─ сборка одного DOCX
              └─ необязательная GitHub-синхронизация

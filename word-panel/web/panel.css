@@ -1,4 +1,4 @@
-/* License Builder — the pane in Word. Fluent tokens in custom properties: a light and a dark
+/* EULAa — the pane in Word. Fluent tokens in custom properties: a light and a dark
    set, one accent (the blue of Word), 4 px corners, 13 px text. Fits a task pane of 320–480 px. */
 :root {
   color-scheme: light dark;

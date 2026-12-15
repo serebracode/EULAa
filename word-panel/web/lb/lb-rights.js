@@ -1,4 +1,4 @@
-// License Builder — the rights base: the article 3 blocks the user keeps, in a catalogue.
+// EULAa — the rights base: the article 3 blocks the user keeps, in a catalogue.
 // Every operation returns a new catalogue; none of them changes the one it was given.
 (function (root) {
   'use strict';

@@ -1,4 +1,4 @@
-// License Builder — the document the user has open in Word, as the pane reads and changes it.
+// EULAa — the document the user has open in Word, as the pane reads and changes it.
 // Every change goes through Word itself, so it is at once in the document and can be undone there.
 (function (root) {
   'use strict';

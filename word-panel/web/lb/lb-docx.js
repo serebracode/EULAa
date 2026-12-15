@@ -1,4 +1,4 @@
-// License Builder — marked templates and document assembly at the package level.
+// EULAa — marked templates and document assembly at the package level.
 // A build changes only what the markup names: the content of fields, the rights zone, and — when
 // a block needs them — numbering, styles and relationships. Every other part of the template
 // package stays byte for byte as it was.

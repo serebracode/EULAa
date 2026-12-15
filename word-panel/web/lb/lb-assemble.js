@@ -1,4 +1,4 @@
-// License Builder — checks and assembly: what must be true before a licence is built, and the
+// EULAa — checks and assembly: what must be true before a licence is built, and the
 // documents that come out. «Проверить» and «Собрать» run the very same assembly; the second
 // only stores what the first has already proved.
 (function (root) {

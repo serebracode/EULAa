@@ -1,4 +1,4 @@
-// License Builder — the licence form: which fields a licence has, where each one goes and
+// EULAa — the licence form: which fields a licence has, where each one goes and
 // what it becomes in the documents. The form is built from the marked templates, so nobody
 // has to assign technical names by hand.
 (function (root) {

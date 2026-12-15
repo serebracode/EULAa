@@ -1,4 +1,4 @@
-// License Builder — changes to the markup of a document, made on the package itself.
+// EULAa — changes to the markup of a document, made on the package itself.
 // The field catalogue works on the saved templates this way; in the document the user has open
 // the pane makes the same changes through Word (see lb-word.js), and the two agree on the result.
 (function (root) {

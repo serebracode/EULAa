@@ -1,4 +1,4 @@
-// License Builder — the «Синхронизация» view: an optional copy of the library in a GitHub
+// EULAa — the «Синхронизация» view: an optional copy of the library in a GitHub
 // repository of its own. Nothing leaves this computer but by the button; a file changed on both
 // sides is shown and waits for a choice.
 (function (root) {
@@ -85,7 +85,7 @@
       for (const change of plan.changes) {
         // The version that gives way to a choice is kept beside the library.
         if (change.chosen) await Panel.write(`state/conflicts/${state.conflictStamp}/${change.path}`, change.chosen === 'local' ? Panel.decode((await gitHub('download', { path: change.path })).content) : await Panel.read(change.path));
-        if (change.action === 'upload') await gitHub('upload', { path: change.path, content: Panel.encode(await Panel.read(change.path)), sha: change.base && change.base !== change.local ? change.base : undefined, message: 'License Builder: ' + change.path });
+        if (change.action === 'upload') await gitHub('upload', { path: change.path, content: Panel.encode(await Panel.read(change.path)), sha: change.base && change.base !== change.local ? change.base : undefined, message: 'EULAa: ' + change.path });
         else if (change.action === 'download') await Panel.write(change.path, Panel.decode((await gitHub('download', { path: change.path })).content));
         else if (change.action === 'remove-local') await Panel.api('library/remove', { path: change.path });
         else await gitHub('remove', { path: change.path, sha: change.remote });

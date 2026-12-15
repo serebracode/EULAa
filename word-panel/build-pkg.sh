@@ -9,7 +9,7 @@ work="$(mktemp -d /private/tmp/lb-pkg.XXXXXX)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/payload" "$work/scripts"
 "$source/build.sh" "$work/payload"
-app="$work/payload/License Builder Helper.app"
+app="$work/payload/EULAa Helper.app"
 version="$("$app/Contents/MacOS/LicenseBuilderHelper" --version)"
 /usr/bin/install -m 755 "$source/installer/postinstall" "$work/scripts/postinstall"
 /usr/bin/pkgbuild --analyze --root "$work/payload" "$work/components.plist"
@@ -18,4 +18,4 @@ version="$("$app/Contents/MacOS/LicenseBuilderHelper" --version)"
 /usr/bin/pkgbuild --root "$work/payload" --component-plist "$work/components.plist" \
   --install-location /Applications --scripts "$work/scripts" \
   --identifier com.serebracode.licensebuilder.pkg --version "$version" \
-  "$output/License Builder for Word.pkg"
+  "$output/EULAa.pkg"

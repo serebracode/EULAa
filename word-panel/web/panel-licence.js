@@ -1,4 +1,4 @@
-// License Builder — the «Лицензия» view: the licence form, the chosen rights, the checks and the build.
+// EULAa — the «Лицензия» view: the licence form, the chosen rights, the checks and the build.
 (function (root) {
   'use strict';
   const t = root.LBPanel.t;
