@@ -2,12 +2,16 @@ import AppKit
 import Darwin
 
 // License Builder Helper: serves the Word panel from this computer over HTTPS and gives it a
-// local API. Without arguments it is a small app with a menu bar item; with arguments it is a
-// command for scripts and tests.
+// local API. Opening the app shows settings. launchd uses --background to omit the window.
 do {
     let arguments = CommandLine.arguments
     if arguments.count > 1 {
         switch arguments[1] {
+        case "--background":
+            break
+        case "--enable-background", "--disable-background":
+            try HelperApp.setBackground(arguments[1] == "--enable-background")
+            exit(0)
         case "--version":
             print(helperVersion)
             exit(0)
@@ -51,7 +55,7 @@ do {
     }
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
-    let delegate = HelperApp()
+    let delegate = HelperApp(background: arguments.dropFirst().first == "--background")
     app.delegate = delegate
     app.run()
 } catch {

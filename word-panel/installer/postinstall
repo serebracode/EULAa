@@ -1,0 +1,16 @@
+#!/bin/bash
+# The package may also be installed to an offline volume. Do not start anything there.
+set -eu
+[ "${3:-}" = / ] || exit 0
+app='/Applications/License Builder Helper.app'
+uid=$(/usr/bin/stat -f '%u' /dev/console)
+case "$uid" in ''|*[!0-9]*) exit 0 ;; esac
+[ "$uid" -ge 501 ] || exit 0
+
+# Register in the logged-in user's GUI session, never run the helper as root.
+# Setup failure does not roll back the installed bundle: the settings window offers the same action.
+if ! /bin/launchctl asuser "$uid" /usr/bin/sudo -H -u "#$uid" -- \
+  "$app/Contents/MacOS/LicenseBuilderHelper" --enable-background; then
+  printf '%s\n' 'License Builder: enable background launch in the helper settings.' >&2
+fi
+exit 0

@@ -1,8 +1,7 @@
 import AppKit
 import ServiceManagement
 
-// The helper as it shows itself: an item in the menu bar and one window with what is running,
-// where the library is and how Word is connected. The server keeps running when the window is closed.
+// The helper runs without a menu bar item. Opening the app explicitly shows its settings.
 final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     static let port = LocalServer.defaultPort
     static let libraryKey = "libraryRoot"
@@ -11,7 +10,13 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private(set) var library: LibraryStore?
     private(set) var server: LocalServer?
     private var window: NSWindow?
-    private var item: NSStatusItem?
+    private let background: Bool
+    private static let agent = SMAppService.agent(plistName: "com.serebracode.licensebuilder.background.plist")
+
+    init(background: Bool) {
+        self.background = background
+        super.init()
+    }
     private var api: Api?
     private let notes = NSTextField(wrappingLabelWithString: "")
     private let login = NSButton(checkboxWithTitle: "Запускать помощник при входе в систему", target: nil, action: nil)
@@ -27,25 +32,29 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         notes.isSelectable = true
         login.target = self
         login.action = #selector(toggleLogin)
-        installStatusItem()
-        do { try start() } catch { show(String(describing: error)) }
-        openWindow()
+        if !background { openWindow() }
+        do { try start() } catch {
+            if background {
+                NSLog("License Builder: %@", String(describing: error))
+                exit(1)
+            }
+            show(String(describing: error))
+        }
     }
 
-    // Serves the panel, and makes sure Word knows the add-in.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if server == nil { do { try start() } catch { show(String(describing: error)) } }
+        openWindow()
+        return true
+    }
+
+    // Serves the panel. Only the explicit Connect action installs the manifest.
     func start() throws {
         try LocalIdentity.prepare()
         try openLibrary()
         try serve()
         refresh()
-        // Word is told of the add-in once the panel can be served: macOS asks the user before
-        // another program's folder is touched, and that answer may take its time.
-        DispatchQueue.global().async { [weak self] in
-            guard let self, let manifest = self.manifest else { return }
-            do { _ = try WordManifest.install(from: manifest) }
-            catch { DispatchQueue.main.async { self.show("Надстройка для Word не установлена: \(error)\nНажмите «Подключить Word».") } }
-            DispatchQueue.main.async { self.refresh() }
-        }
+
     }
 
     private func serve() throws {
@@ -76,7 +85,7 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
             var lines: [String] = []
             if !LocalIdentity.isTrusted() { try LocalIdentity.trust(); lines.append("macOS доверяет локальному сертификату.") }
             if let manifest { lines.append(try WordManifest.install(from: manifest) ? "Надстройка License Builder установлена для Word." : "Надстройка License Builder уже установлена.") }
-            lines.append("Открытый Word перезапустите. Панель открывается кнопкой «License Builder» на ленте или через «Вставка → Надстройки → Мои надстройки».")
+            lines.append("Сохраните документы и перезапустите Word. Панель открывается в совместимом шаблоне.")
             return lines.joined(separator: "\n")
         } catch { return String(describing: error) }
     }
@@ -112,18 +121,28 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func toggleLogin() { show(setLoginItem(login.state == .on)) }
 
+    static func setBackground(_ enabled: Bool) throws {
+        if enabled {
+            if SMAppService.mainApp.status == .enabled || SMAppService.mainApp.status == .requiresApproval {
+                try SMAppService.mainApp.unregister()
+            }
+            if agent.status != .enabled && agent.status != .requiresApproval { try agent.register() }
+        } else if agent.status == .enabled || agent.status == .requiresApproval {
+            try agent.unregister()
+        }
+    }
+
     func setLoginItem(_ on: Bool) -> String {
-        guard #available(macOS 13.0, *) else { return "Автозапуск настраивается вручную: Системные настройки → Основные → Объекты входа." }
         do {
-            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-            return on ? "Помощник будет запускаться при входе в систему." : "Помощник больше не запускается при входе в систему."
+            try Self.setBackground(on)
+            if on && Self.agent.status == .requiresApproval {
+                return "Разрешите помощник в Системных настройках → Основные → Объекты входа и расширения."
+            }
+            return on ? "Фоновый запуск включён. Перезапуск после сбоя выполняет macOS." : "Фоновый запуск отключён."
         } catch { return "Не удалось изменить автозапуск: \(error.localizedDescription)" }
     }
 
-    var launchesAtLogin: Bool {
-        guard #available(macOS 13.0, *) else { return false }
-        return SMAppService.mainApp.status == .enabled
-    }
+    var launchesAtLogin: Bool { Self.agent.status == .enabled || Self.agent.status == .requiresApproval }
 
     // ---- what the window shows ---------------------------------------------------------------
     func summary() -> String {
@@ -153,8 +172,14 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         notes.stringValue = message + "\n\n" + summary()
     }
 
-    // ---- the window and the menu bar item ----------------------------------------------------
+    // ---- the settings window ----------------------------------------------------
     private func openWindow() {
+        if let window {
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            refresh()
+            return
+        }
         let frame = NSRect(x: 0, y: 0, width: 620, height: 560)
         let window = NSWindow(contentRect: frame, styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = "License Builder — локальный помощник"
@@ -162,7 +187,7 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         let heading = NSTextField(labelWithString: "License Builder работает на этом Mac")
         heading.font = .boldSystemFont(ofSize: 18)
-        let intro = NSTextField(wrappingLabelWithString: "Панель открывается внутри Word и общается только с этим помощником. Шаблоны, база прав и настройки лежат в папке библиотеки на этом компьютере; в интернет ничего не уходит без нажатия «Синхронизировать».")
+        let intro = NSTextField(wrappingLabelWithString: "Панель открывается внутри Word и общается только с этим помощником. Шаблоны, база прав и настройки лежат в папке библиотеки на этом компьютере; сеть используется только при включении синхронизации.")
         let stack = NSStackView(views: [
             heading, intro,
             row(button("Подключить Word", #selector(connect)), button("Обновить сертификат", #selector(renew))),
@@ -203,24 +228,9 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return button
     }
 
-    private func installStatusItem() {
-        item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item?.button?.title = "LB"
-        let menu = NSMenu()
-        for (title, action) in [("Настройки License Builder", #selector(settings)), ("Показать библиотеку", #selector(reveal)), ("Выход", #selector(quit))] {
-            let entry = NSMenuItem(title: title, action: action, keyEquivalent: "")
-            entry.target = self
-            menu.addItem(entry)
-            if title == "Показать библиотеку" { menu.addItem(.separator()) }
-        }
-        item?.menu = menu
-    }
-
-    @objc private func settings() { window?.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); refresh() }
     @objc private func connect() { show(connectWord()) }
     @objc private func renew() { show(renewCertificate()) }
     @objc private func saveCopy() { show(backup()) }
     @objc private func choose() { show(chooseLibrary()) }
     @objc private func reveal() { NSWorkspace.shared.activateFileViewerSelecting([library?.root ?? libraryRoot]) }
-    @objc private func quit() { server?.stop(); NSApp.terminate(nil) }
 }

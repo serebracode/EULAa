@@ -33,6 +33,8 @@ offline=()
 cp -R "$source/web/." "$app/Contents/Resources/web/"
 cp -R "$source/seed/." "$app/Contents/Resources/seed/"
 cp "$source/manifest.xml" "$app/Contents/Resources/manifest.xml"
+mkdir -p "$app/Contents/Library/LaunchAgents"
+cp "$source/installer/com.serebracode.licensebuilder.background.plist" "$app/Contents/Library/LaunchAgents/"
 find "$app" -name .DS_Store -delete
 
 # ---- the icon of the app, from the icons the pane and the manifest use ----
