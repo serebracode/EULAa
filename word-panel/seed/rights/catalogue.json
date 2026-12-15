@@ -1,0 +1,278 @@
+{
+ "schema": "licensebuilder/rights/1",
+ "updatedAt": "2026-12-12T15:51:08+00:00",
+ "types": [
+  {
+   "id": "bazovaya-offline",
+   "title": "Базовая (offline)",
+   "description": "",
+   "file": "bazovaya-offline.docx",
+   "order": 10,
+   "archived": false,
+   "list": "keep",
+   "source": {
+    "file": "STF_Базовая_offline.docx",
+    "sha256": "6076ea03f9c608fce85dee852ec37ad2ce14c7c95ba648d08e78869ae43aba96",
+    "importedFrom": "Contract-Ru"
+   },
+   "version": 1,
+   "createdAt": "2026-12-12T15:51:08+00:00",
+   "updatedAt": "2026-12-12T15:51:08+00:00"
+  },
+  {
+   "id": "bazovaya-online",
+   "title": "Базовая (online)",
+   "description": "",
+   "file": "bazovaya-online.docx",
+   "order": 20,
+   "archived": false,
+   "list": "keep",
+   "source": {
+    "file": "STF_Базовая_online.docx",
+    "sha256": "efcd6b89167c722efd0a4ac4a241e41dd22d90ed75b232b7d24240f71ca99831",
+    "importedFrom": "Contract-Ru"
+   },
+   "version": 1,
+   "createdAt": "2026-12-12T15:51:08+00:00",
+   "updatedAt": "2026-12-12T15:51:08+00:00"
+  },
+  {
+   "id": "veb-offline",
+   "title": "Веб (offline)",
+   "description": "",
+   "file": "veb-offline.docx",
+   "order": 30,
+   "archived": false,
+   "list": "keep",
+   "source": {
+    "file": "STF_Веб_offline.docx",
+    "sha256": "9e0da181e6fc251de1f2189a8c9c22e237808da1876b8c5705ae325440f7cecc",
+    "importedFrom": "Contract-Ru"
+   },
+   "version": 1,
+   "createdAt": "2026-12-12T15:51:08+00:00",
+   "updatedAt": "2026-12-12T15:51:08+00:00"
+  },
+  {
+   "id": "veb-online",
+   "title": "Веб (online)",
+   "description": "",
+   "file": "veb-online.docx",
+   "order": 40,
+   "archived": false,
+   "list": "keep",
+   "source": {
+    "file": "STF_Веб_online.docx",
+    "sha256": "4be4e57718a8fa2fbbb69521fe9e0cb3e2716758e6134e134c24fa94d7288e1c",
+    "importedFrom": "Contract-Ru"
+   },
+   "version": 1,
+   "createdAt": "2026-12-12T15:51:08+00:00",
+   "updatedAt": "2026-12-12T15:51:08+00:00"
+  },
+  {
+   "id": "logotip-fmcg-tm-offline",
+   "title": "Логотип FMCG TM (offline)",
+   "description": "",
+   "file": "logotip-fmcg-tm-offline.docx",
+   "order": 50,
+   "archived": false,
+   "list": "keep",
+   "source": {
+    "file": "STF_Логотип_FMCG_TM_offline.docx",
+    "sha256": "c3830350bbf36e2875288ee859bb1a1ce064c9bb9678e6725f3036cd4553d0b4",
+    "importedFrom": "Contract-Ru"
+   },
+   "version": 1,
+   "createdAt": "2026-12-12T15:51:08+00:00",
+   "updatedAt": "2026-12-12T15:51:08+00:00"
+  },
+  {
+   "id": "logotip-offline",
+   "title": "Логотип (offline)",
+   "description": "",
+   "file": "logotip-offline.docx",
+   "order": 60,
+   "archived": false,
+   "list": "keep",
+   "source": {
+    "file": "STF_Логотип_offline.docx",
+    "sha256": "d8feae03115f7417841a278e8a80c46619bf1b73101c2496fbcf7a09eca5933e",
+    "importedFrom": "Contract-Ru"
+   },
+   "version": 1,
+   "createdAt": "2026-12-12T15:51:08+00:00",
+   "updatedAt": "2026-12-12T15:51:08+00:00"
+  },
+  {
+   "id": "logotip-online",
+   "title": "Логотип (online)",
+   "description": "",
+   "file": "logotip-online.docx",
+   "order": 70,
+   "archived": false,
+   "list": "keep",
+   "source": {
+    "file": "STF_Логотип_online.docx",
+    "sha256": "cda9079b7e9a28dcfb445fbc39308344cec80fe4f6920be6e87069ca1a99f23a",
+    "importedFrom": "Contract-Ru"
+   },
+   "version": 1,
+   "createdAt": "2026-12-12T15:51:08+00:00",
+   "updatedAt": "2026-12-12T15:51:08+00:00"
+  },
+  {
+   "id": "logotip-tovarypoligrafiya-offline",
+   "title": "Логотип ТоварыПолиграфия (offline)",
+   "description": "",
+   "file": "logotip-tovarypoligrafiya-offline.docx",
+   "order": 80,
+   "archived": false,
+   "list": "keep",
+   "source": {
+    "file": "STF_Логотип_ТоварыПолиграфия_offline.docx",
+    "sha256": "818177c2f281ae41b8764b33f80585435acfe23b0ecbbef7350a88e7525c7a97",
+    "importedFrom": "Contract-Ru"
+   },
+   "version": 1,
+   "createdAt": "2026-12-12T15:51:08+00:00",
+   "updatedAt": "2026-12-12T15:51:08+00:00"
+  },
+  {
+   "id": "marketing-i-reklama-offline",
+   "title": "Маркетинг и реклама (offline)",
+   "description": "",
+   "file": "marketing-i-reklama-offline.docx",
+   "order": 90,
+   "archived": false,
+   "list": "keep",
+   "source": {
+    "file": "STF_Маркетинг и реклама_offline.docx",
+    "sha256": "67f908c0bbf2c54262806a59b7b2c0162a9464021922daf11aa51dcf865d4820",
+    "importedFrom": "Contract-Ru"
+   },
+   "version": 1,
+   "createdAt": "2026-12-12T15:51:08+00:00",
+   "updatedAt": "2026-12-12T15:51:08+00:00"
+  },
+  {
+   "id": "prilozhenie-offline",
+   "title": "Приложение (offline)",
+   "description": "",
+   "file": "prilozhenie-offline.docx",
+   "order": 100,
+   "archived": false,
+   "list": "keep",
+   "source": {
+    "file": "STF_Приложение_offline.docx",
+    "sha256": "dacbcf4263e0daaa33705d7cb70d4347fad9defb7948badc71cc467870b1291a",
+    "importedFrom": "Contract-Ru"
+   },
+   "version": 1,
+   "createdAt": "2026-12-12T15:51:08+00:00",
+   "updatedAt": "2026-12-12T15:51:08+00:00"
+  },
+  {
+   "id": "prilozhenie-online",
+   "title": "Приложение (online)",
+   "description": "",
+   "file": "prilozhenie-online.docx",
+   "order": 110,
+   "archived": false,
+   "list": "keep",
+   "source": {
+    "file": "STF_Приложение_online.docx",
+    "sha256": "9f3b364163818be1eaba6b121e766c2e09db7c93d6a3c16a4e898e444ffb11b1",
+    "importedFrom": "Contract-Ru"
+   },
+   "version": 1,
+   "createdAt": "2026-12-12T15:51:08+00:00",
+   "updatedAt": "2026-12-12T15:51:08+00:00"
+  },
+  {
+   "id": "sotsialnyeseti-offline",
+   "title": "СоциальныеСети (offline)",
+   "description": "",
+   "file": "sotsialnyeseti-offline.docx",
+   "order": 120,
+   "archived": false,
+   "list": "keep",
+   "source": {
+    "file": "STF_СоциальныеСети_offline.docx",
+    "sha256": "2ea94c5e7a126f6af816b578da91c2d9d4abe8c38c9594ead95051e5c92bf52e",
+    "importedFrom": "Contract-Ru"
+   },
+   "version": 1,
+   "createdAt": "2026-12-12T15:51:08+00:00",
+   "updatedAt": "2026-12-12T15:51:08+00:00"
+  },
+  {
+   "id": "sotsialnyeseti-online",
+   "title": "СоциальныеСети (online)",
+   "description": "",
+   "file": "sotsialnyeseti-online.docx",
+   "order": 130,
+   "archived": false,
+   "list": "keep",
+   "source": {
+    "file": "STF_СоциальныеСети_online.docx",
+    "sha256": "3deed7d24f27e4abbceb65791ba119dc385397853682b64ed6dc36e47623c5f4",
+    "importedFrom": "Contract-Ru"
+   },
+   "version": 1,
+   "createdAt": "2026-12-12T15:51:08+00:00",
+   "updatedAt": "2026-12-12T15:51:08+00:00"
+  },
+  {
+   "id": "testovaya-online",
+   "title": "Тестовая (online)",
+   "description": "",
+   "file": "testovaya-online.docx",
+   "order": 140,
+   "archived": false,
+   "list": "keep",
+   "source": {
+    "file": "STF_Тестовая_online.docx",
+    "sha256": "8879470ff6b23690ff8e2154300984542a5e9be0b9aaaed4f31666f11444dc45",
+    "importedFrom": "Contract-Ru"
+   },
+   "version": 1,
+   "createdAt": "2026-12-12T15:51:08+00:00",
+   "updatedAt": "2026-12-12T15:51:08+00:00"
+  },
+  {
+   "id": "tovarypoligrafiya-offline",
+   "title": "ТоварыПолиграфия (offline)",
+   "description": "",
+   "file": "tovarypoligrafiya-offline.docx",
+   "order": 150,
+   "archived": false,
+   "list": "keep",
+   "source": {
+    "file": "STF_ТоварыПолиграфия_offline.docx",
+    "sha256": "f90738449a21bb61729f007a4dc97d5ba39a4b6ddd072bc774e92dc568f8fb63",
+    "importedFrom": "Contract-Ru"
+   },
+   "version": 1,
+   "createdAt": "2026-12-12T15:51:08+00:00",
+   "updatedAt": "2026-12-12T15:51:08+00:00"
+  },
+  {
+   "id": "tovarypoligrafiya-online",
+   "title": "ТоварыПолиграфия (online)",
+   "description": "",
+   "file": "tovarypoligrafiya-online.docx",
+   "order": 160,
+   "archived": false,
+   "list": "keep",
+   "source": {
+    "file": "STF_ТоварыПолиграфия_online.docx",
+    "sha256": "e97d66d8b541650da047a6821302638a574c7ed875c6b2cdeaee05f328215083",
+    "importedFrom": "Contract-Ru"
+   },
+   "version": 1,
+   "createdAt": "2026-12-12T15:51:08+00:00",
+   "updatedAt": "2026-12-12T15:51:08+00:00"
+  }
+ ]
+}
