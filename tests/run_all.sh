@@ -44,6 +44,7 @@ echo "Helper: $LB_HELPER_BIN ($("$LB_HELPER_BIN" --version))"
 run engine        node --test "$repo/tests/js/"*.test.js
 run helper        "$python" -I "$repo/tests/test_word_panel_helper.py"
 run starter       "$python" -I "$repo/tests/test_word_panel_seed.py"
+run smoke-bridge  "$python" -I -B "$repo/tests/test_word_smoke_bridge.py"
 run pane          node --test --test-timeout=240000 "$repo/tests/panel/"*.test.js
 echo "Logs: $logs"
 exit $failed

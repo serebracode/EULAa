@@ -5,8 +5,16 @@ import Darwin
 // local API. Opening the app shows settings. launchd uses --background to omit the window.
 do {
     let arguments = CommandLine.arguments
+    var smokeLibrary: URL?
     if arguments.count > 1 {
         switch arguments[1] {
+        case "--smoke-app":
+            guard arguments.count == 3 else { throw problem("arguments", "Нужна временная библиотека.") }
+            let root = URL(fileURLWithPath: arguments[2]).resolvingSymlinksInPath()
+            guard root.path.hasPrefix("/private/tmp/lb-word-smoke-"), root.lastPathComponent == "library",
+                  FileManager.default.fileExists(atPath: root.appendingPathComponent("state/selftest.json").path)
+            else { throw problem("arguments", "Не найдена тестовая библиотека.") }
+            smokeLibrary = root
         case "--background":
             break
         case "--enable-background", "--disable-background":
@@ -55,7 +63,7 @@ do {
     }
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
-    let delegate = HelperApp(background: arguments.dropFirst().first == "--background")
+    let delegate = HelperApp(background: smokeLibrary != nil || arguments.dropFirst().first == "--background", smokeLibrary: smokeLibrary)
     app.delegate = delegate
     app.run()
 } catch {

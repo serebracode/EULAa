@@ -197,7 +197,7 @@
       const files = result.documents.map(document => ({ name: [document.title, number].filter(Boolean).join(' ') + '.docx', content: Panel.encode(document.bytes) }));
       const reply = await Panel.api('library/output', { folder: result.folder, files, open: true });
       // The helper says whether it opened the documents: one started by a script only writes them.
-      state.built = { folder: 'output/' + result.folder, documents: result.documents.map(document => document.title), opened: reply.opened !== false };
+      state.built = { folder: 'output/' + result.folder, documents: result.documents.map(document => document.title), opened: reply.opened === true };
       Panel.notify(`Собраны: ${state.built.documents.join(', ')}. ${state.built.opened ? 'Они открыты в Word.' : 'Они лежат в папке библиотеки.'}`, 'success');
     },
     'show-folder': target => Panel.api('library/open', { dir: state.built.folder, reveal: true }),

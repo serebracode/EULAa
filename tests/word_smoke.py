@@ -21,7 +21,7 @@ The contract fields follow scripts/prepare-library.py. Live results and remainin
 recorded in docs/word-panel-handoff.md.
 
     python3 tests/word_smoke.py                 the helper started by the script: opens nothing, installs nothing
-    python3 tests/word_smoke.py --app           the helper app as the user runs it: macOS asks it for Word's folder
+    python3 tests/word_smoke.py --app           isolated app process, opens results in Word without changing settings
     python3 tests/word_smoke.py --keep          leaves the scratch folder to look at
 """
 import argparse, base64, hashlib, http.client, json, os, shutil, signal, ssl, subprocess, sys, tempfile, time, unicodedata, zipfile
@@ -31,7 +31,6 @@ from xml.etree import ElementTree as E
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / 'release/word-panel/License Builder Helper.app'
 HELPER = APP / 'Contents/MacOS/LicenseBuilderHelper'
-BUNDLE = 'com.serebracode.licensebuilder.helper'
 CERTIFICATE = Path.home() / 'Library/Application Support/LicenseBuilderHelper'
 TEMPLATE = Path.home() / '_STF/Contract-Ru/STF_Базовая_offline.docx'
 OUT = ROOT / 'release/word-panel/word-smoke'
@@ -53,8 +52,6 @@ SCRATCH_NAME = None  # the copy of the template, named so that no other document
 TARGET = [None]      # the document the next commands are for
 OPENED = []          # the documents the test opened in Word, to close and only those
 PROCESSES = []       # helpers started by the script
-SETTING = []         # what the setting of the library folder said before the run
-BY_SCRIPT = True
 
 
 class Smoke(Exception):
@@ -172,6 +169,27 @@ def documents():
     return [name(item) for item in osa(DOCUMENTS).split('\n') if item.strip()]
 
 
+FULL_NAME = '''on run argv
+    tell application id "com.microsoft.Word" to set p to full name of document (item 1 of argv) as text
+    if p starts with "/" then return p
+    if p does not contain ":" then return ""
+    return POSIX path of (p as alias)
+end run
+'''
+
+
+def matches_document(path):
+    actual = name(osa(FULL_NAME, path.name))
+    return actual.startswith('/') and name(str(Path(actual).resolve())) == name(str(path.resolve()))
+
+
+def opened_outputs(built, before):
+    current = documents()
+    return (len(built) == 3 and not set(built).intersection(before)
+            and all(current.count(label) == 1 and matches_document(path)
+                    for label, path in built.items()))
+
+
 def files_of(folder):
     """The files of a folder by the name Word shows them under."""
     return {name(path.name): path for path in folder.iterdir() if not path.name.startswith('.')}
@@ -181,8 +199,9 @@ def open_document(path, name):
     """Opens a file in Word, in front: the pane of a document works only while its window is not hidden."""
     subprocess.run(['/usr/bin/open', '-b', WORD, str(path)], check=True)
     until(lambda: name in documents(), 'Word to open ' + name, 60)
-    if name not in OPENED:
-        OPENED.append(name)
+    if not matches_document(path):
+        raise Smoke('Unexpected Word document path for ' + name)
+    OPENED.append(path)
     osa(ACTIVATE, name)
 
 
@@ -290,26 +309,22 @@ def helper_pid():
 
 
 def start_helper(library, by_script):
-    if by_script:
-        log = open(WORK / 'helper.log', 'w', encoding='utf-8')
-        PROCESSES.append(subprocess.Popen([str(HELPER), '--serve', str(APP / 'Contents/Resources/web'), str(CERTIFICATE), str(library), str(PORT), 'https://api.github.com', str(APP / 'Contents/Resources/seed')],
-                                          stdout=log, stderr=subprocess.STDOUT, env=dict(os.environ, LB_TRACE='1')))
-    else:
-        # The app keeps the folder of its library in its settings; the setting of this computer is put back at the end.
-        SETTING.append(subprocess.run(['/usr/bin/defaults', 'read', BUNDLE, 'libraryRoot'], capture_output=True, text=True).stdout.strip())
-        subprocess.run(['/usr/bin/defaults', 'write', BUNDLE, 'libraryRoot', str(library)], check=True)
-        subprocess.run(['/usr/bin/open', str(APP)], check=True)
+    args = (['--serve', str(APP / 'Contents/Resources/web'), str(CERTIFICATE), str(library), str(PORT),
+             'https://api.github.com', str(APP / 'Contents/Resources/seed')] if by_script
+            else ['--smoke-app', str(library)])
+    with open(WORK / 'helper.log', 'w', encoding='utf-8') as log:
+        PROCESSES.append(subprocess.Popen([str(HELPER), *args], stdout=log, stderr=subprocess.STDOUT,
+                                          env=dict(os.environ, LB_TRACE='1')))
     wanted = library.resolve()
     until(lambda: api('status', seconds=10)[1].get('library') and Path(api('status', seconds=10)[1]['library']).resolve() == wanted, 'the helper to serve the scratch library', 60)
 
 
 def stop_own_helper():
-    """Only what the test started: its own process, or the app it opened on a port that was free."""
-    for process in PROCESSES:
-        process.terminate()
-    if not BY_SCRIPT:
-        subprocess.run(['/usr/bin/osascript', '-e', 'with timeout of 20 seconds\ntell application id "%s" to quit\nend timeout' % BUNDLE], capture_output=True, timeout=40)
-    until(lambda: helper_pid() is None, 'the helper of the test to stop', 20)
+    while PROCESSES:
+        process = PROCESSES.pop()
+        if process.poll() is None:
+            process.terminate()
+            process.wait(timeout=20)
 
 
 # ---- what the files say -----------------------------------------------------------------------------
@@ -346,10 +361,9 @@ def paragraphs_of(path):
 
 # ---- the test -----------------------------------------------------------------------------------------
 def run(by_script, keep, template):
-    global WORK, OUT_RUN, SCRATCH_NAME, BY_SCRIPT
+    global WORK, OUT_RUN, SCRATCH_NAME
     if helper_pid() is not None:
         raise Smoke('Port %d is taken by another process. The test stops nothing that it did not start; free the port and run again.' % PORT)
-    BY_SCRIPT = by_script
     OUT_RUN = OUT / time.strftime('%Y-%m-%d %H-%M-%S')
     OUT_RUN.mkdir(parents=True, exist_ok=False)
     WORK = Path(tempfile.mkdtemp(prefix='lb-word-smoke-', dir='/private/tmp')).resolve()
@@ -502,7 +516,10 @@ def run(by_script, keep, template):
 
         # 6. Fill the licence using the templates and choose two rights blocks.
         pane({'do': 'tab', 'name': 'licence'})
-        for key, value in FILL.items():
+        fill = dict(FILL)
+        if not by_script:
+            fill['NUMBER'] += '-' + WORK.name.rsplit('-', 1)[-1]
+        for key, value in fill.items():
             pane({'do': 'set', 'selector': '#f-' + key, 'value': value})
         for right in RIGHTS:
             pane({'do': 'check', 'selector': '#r-' + right, 'value': True})
@@ -514,6 +531,10 @@ def run(by_script, keep, template):
         if problems:
             raise Halt('the checks of the form did not pass, so nothing was built')
 
+        before_build = documents()
+        expected_names = {f"{title} {fill['NUMBER']}.docx" for title in ('Договор', 'Счёт', 'Акт')}
+        if not by_script and expected_names.intersection(before_build):
+            raise Smoke('A document with a test output name is already open. Build skipped.')
         click('[data-action="prepare"]')
         pane({'do': 'click', 'selector': '[data-action="build"]'})
         osa(ACTIVATE, SCRATCH_NAME)
@@ -523,16 +544,23 @@ def run(by_script, keep, template):
         folder = (library / result['folder']).resolve()
         if folder.parent != (library / 'output').resolve():
             raise Smoke('The panel returned a folder outside the test output directory.')
-        built = files_of(folder)
+        built = {key: path for key, path in files_of(folder).items()
+                 if key.endswith('.docx') and not key.startswith('~$')}
         files = sorted(built)
         step(result['documents'] == ['Договор', 'Счёт', 'Акт'] and len(files) == 3, 'Договор, счёт и акт are built into the library', '%s: %s' % (folder.name, ', '.join(files)))
         if by_script:
             step(not result['opened'], 'The scripted helper writes files without opening them')
+        else:
+            step(result.get('opened') is True and set(built) == expected_names,
+                 'The app requested all three results in Word', files)
+            until(lambda: opened_outputs(built, before_build), 'Word to open the three exact output paths', 60)
+            OPENED.extend(built.values())
+            step(True, 'Word opened all three new documents from the test library', files)
 
         # 7. Read back: what the files say, and what Word shows of them.
         contract = next(path for label, path in built.items() if label.startswith('Договор'))
         body = text_of(contract)
-        checked = ['СТФ-2026-042', '«2» декабря 2026 года', 'ООО «Ромашка»', 'действующего на основании Устава']
+        checked = [fill['NUMBER'], '«2» декабря 2026 года', 'ООО «Ромашка»', 'действующего на основании Устава']
         step(all(item in body for item in checked) and 'LBV_' not in body and 'LBP_' not in body, 'The contract says what was filled in', [item for item in checked if item not in body])
         zone = [control for control in controls(contract) if control['tag'] == 'LBP_RIGHTS_ARTICLE_3']
         held = sum(paragraphs_of(library / 'rights' / (right + '.docx')) for right in RIGHTS)
@@ -564,20 +592,11 @@ def run(by_script, keep, template):
     finally:
         for item in reversed(OPENED):
             try:
-                osa(CLOSE, item)
+                if matches_document(item):
+                    osa(CLOSE, item.name)
             except Smoke:
                 pass
-        if PROCESSES or SETTING:
-            try:
-                stop_own_helper()
-            except Smoke:
-                pass
-        while SETTING:
-            had = SETTING.pop()
-            if had:
-                subprocess.run(['/usr/bin/defaults', 'write', BUNDLE, 'libraryRoot', had], check=False)
-            else:
-                subprocess.run(['/usr/bin/defaults', 'delete', BUNDLE, 'libraryRoot'], check=False, capture_output=True)
+        stop_own_helper()
         (OUT_RUN / 'report.json').write_text(json.dumps({'scripted': by_script, 'template': str(template), 'scratch': SCRATCH_NAME, 'steps': report}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
         if not keep:
             shutil.rmtree(WORK, ignore_errors=True)
@@ -586,7 +605,7 @@ def run(by_script, keep, template):
 
 def main():
     parser = argparse.ArgumentParser(description='License Builder in the real Word of this Mac.')
-    parser.add_argument('--app', dest='by_script', action='store_false', help='the helper app as the user runs it: it also connects Word, and macOS asks it for the folder of Word')
+    parser.add_argument('--app', dest='by_script', action='store_false', help='run an isolated app instance and verify auto-open in Word')
     parser.add_argument('--keep', action='store_true', help='leave the scratch folder')
     parser.add_argument('--template', type=Path, default=TEMPLATE, help='the contract to mark (a copy of it is used)')
     args = parser.parse_args()

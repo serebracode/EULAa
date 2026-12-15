@@ -13,7 +13,9 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let background: Bool
     private static let agent = SMAppService.agent(plistName: "com.serebracode.licensebuilder.background.plist")
 
-    init(background: Bool) {
+    private let smokeLibrary: URL?
+    init(background: Bool, smokeLibrary: URL? = nil) {
+        self.smokeLibrary = smokeLibrary
         self.background = background
         super.init()
     }
@@ -43,6 +45,7 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard smokeLibrary == nil else { return false }
         if server == nil { do { try start() } catch { show(String(describing: error)) } }
         openWindow()
         return true
@@ -50,10 +53,10 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // Serves the panel. Only the explicit Connect action installs the manifest.
     func start() throws {
-        try LocalIdentity.prepare()
+        if smokeLibrary == nil { try LocalIdentity.prepare() }
         try openLibrary()
         try serve()
-        refresh()
+        if smokeLibrary == nil { refresh() }
 
     }
 
@@ -75,7 +78,7 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // Opens the library and puts the starter set in where nothing lies yet.
     private func openLibrary() throws {
-        library = try LibraryStore(root: libraryRoot)
+        library = try LibraryStore(root: smokeLibrary ?? libraryRoot)
         if let library, let seed { _ = try library.seed(from: seed) }
     }
 

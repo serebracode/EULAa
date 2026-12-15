@@ -229,7 +229,8 @@ class Https(unittest.TestCase):
         self.assertEqual((state['library'], state['origin']), (str(self.library), self.origin))
         self.assertEqual(state['templates'], ['contract'])
         self.assertEqual(state['rights'], 1)
-        self.assertEqual(state['manifest'], {'path': state['manifest']['path'], 'installed': False, 'current': False})
+        manifest = Path.home() / 'Library/Containers/com.microsoft.Word/Data/Documents/wef/LicenseBuilderLocalProbe.xml'
+        self.assertEqual(state['manifest'], {'path': str(manifest), 'installed': manifest.exists(), 'current': False})
         self.assertIn('expires', state['certificate'])
         self.assertIn('installed', state['word'])
 
