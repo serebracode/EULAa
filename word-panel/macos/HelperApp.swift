@@ -11,7 +11,8 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private(set) var server: LocalServer?
     private var window: NSWindow?
     private let background: Bool
-    private static let agent = SMAppService.agent(plistName: "com.serebracode.licensebuilder.background.plist")
+    private static let agent = SMAppService.agent(plistName: "EULAa-Agent.plist")
+    private static let legacyAgent = SMAppService.agent(plistName: "com.serebracode.licensebuilder.background.plist")
 
     private let smokeLibrary: URL?
     init(background: Bool, smokeLibrary: URL? = nil) {
@@ -126,6 +127,7 @@ final class HelperApp: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     static func setBackground(_ enabled: Bool) throws {
         if enabled {
+            if legacyAgent.status == .enabled || legacyAgent.status == .requiresApproval { try legacyAgent.unregister() }
             if SMAppService.mainApp.status == .enabled || SMAppService.mainApp.status == .requiresApproval {
                 try SMAppService.mainApp.unregister()
             }
