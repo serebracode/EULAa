@@ -209,7 +209,7 @@
       fields: [...dialog.querySelectorAll('form [name]')].filter(node => node.type !== 'radio').map(node => ({ name: node.name, value: node.value, label: (dialog.querySelector(`label[for="${node.id}"]`) || {}).textContent || '' })),
       choices: [...dialog.querySelectorAll('input[type=radio]')].map(node => ({ value: node.value, checked: node.checked, text: node.parentElement.textContent.trim() })),
     } : null;
-    return { tab: state.tab, inWord: state.inWord, busy: state.busy, document: state.inWord ? documentName() : '', notice: state.notice && { kind: state.notice.kind, message: state.notice.message }, dialog: open,
+    return { tab: state.tab, inWord: state.inWord, busy: state.busy, readError: state.readError || null, document: state.inWord ? documentName() : '', notice: state.notice && { kind: state.notice.kind, message: state.notice.message }, dialog: open,
       view: current().snapshot ? current().snapshot() : null, checks: view().querySelectorAll('.issue').length };
   }
   // The pane is idle: nothing is being done for the user.

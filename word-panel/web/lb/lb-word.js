@@ -19,9 +19,10 @@
     return new Promise(resolve => { root.Office.onReady(resolve); });
   }
   async function available() {
-    if (!root.Office || !root.Word || typeof root.Word.run !== 'function') return false;
+    if (!root.Office) return false;
+    // Word's API may not be available until Office has finished initializing.
     // Outside Word the library of Office may never answer; the pane does not wait for it.
-    const answer = ready().then(info => !!info && info.host === root.Office.HostType.Word).catch(() => false);
+    const answer = ready().then(info => !!info && info.host === root.Office.HostType.Word && !!root.Word && typeof root.Word.run === 'function').catch(() => false);
     return Promise.race([answer, new Promise(resolve => setTimeout(() => resolve(false), 4000))]);
   }
   const info = () => ({

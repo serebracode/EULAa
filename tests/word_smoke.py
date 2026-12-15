@@ -73,7 +73,7 @@ def osa(script, *args, timeout=90):
     path = WORK / ('script-' + hashlib.sha1(script.encode()).hexdigest()[:10] + '.applescript')
     path.write_text(script, encoding='utf-8')
     try:
-        done = subprocess.run(['/usr/bin/osascript', str(path), *args], capture_output=True, timeout=timeout)
+        done = subprocess.run(['/usr/bin/osascript', str(path), *(str(arg) for arg in args)], capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         raise Smoke('Word did not answer in %s s' % timeout)
     if done.returncode != 0:
@@ -101,7 +101,8 @@ TEXT = '''on run argv
   end timeout
 end run
 '''
-# Positions are counted from 1, and the end is the first position that is NOT selected.
+# Word create range positions are zero-based; the end is the first position not selected.
+# Only the first single-paragraph selection has been checked in real Word.
 SELECT = '''on run argv
   set docName to item 1 of argv
   set startPos to (item 2 of argv) as integer
@@ -187,7 +188,7 @@ def until(condition, what, seconds, step=0.4):
 def select(doc, text, needle, after=0):
     """Selects a piece of the document's text; gives back where it lies."""
     at = text.index(needle, after)
-    chosen = osa(SELECT, doc, at + 1, at + len(needle) + 1)
+    chosen = osa(SELECT, doc, at, at + len(needle))
     if chosen != needle:
         raise Smoke('Word selected %r, wanted %r' % (chosen, needle))
     return at
@@ -345,6 +346,8 @@ def run(by_script, keep, template):
     def step(ok, what, detail=''):
         report.append({'ok': bool(ok), 'step': what, 'detail': detail})
         print(('✔ ' if ok else '✖ ') + what + (' — ' + str(detail) if detail != '' else ''), flush=True)
+        if not ok:
+            raise Halt('failed: ' + what)
 
     try:
         step(SCRATCH_NAME not in before, 'Word is open', '%d document(s) were open: %s' % (len(before), ', '.join(before)))
@@ -357,7 +360,10 @@ def run(by_script, keep, template):
         current = ready()
         pane({'do': 'tab', 'name': 'template'})
         current = state()
-        step(current['view']['document']['name'] == SCRATCH_NAME, 'The real template is open in Word with the pane', '%d characters; pane: %s' % (len(text), current['view']['document']['name']))
+        document = current.get('view', {}).get('document')
+        if not document:
+            raise Smoke('The pane could not read the scratch document: %s' % json.dumps(current, ensure_ascii=False))
+        step(document['name'] == SCRATCH_NAME, 'The real template is open in Word with the pane', '%d characters; pane: %s' % (len(text), document['name']))
 
         # 2. A field is made of the first blank and named as the form names it.
         at = select(SCRATCH_NAME, text, '__')
