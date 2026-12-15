@@ -17,10 +17,8 @@ environment.
 Needs Word, the helper app built by word-panel/build.sh, and the screen unlocked: behind the
 lock screen Word suspends the pane.
 
-KNOWN TO BE UNFINISHED: the template it marks holds one field and the place of article 3 only.
-A licence built from it keeps its other blanks, so the checks are expected to stop the run
-before the build until the other fields are marked here the way scripts/prepare-library.py
-marks them. The first live run and what is left are written down in docs/word-panel-handoff.md.
+The contract fields follow scripts/prepare-library.py. Live results and remaining gaps are
+recorded in docs/word-panel-handoff.md.
 
     python3 tests/word_smoke.py                 the helper started by the script: opens nothing, installs nothing
     python3 tests/word_smoke.py --app           the helper app as the user runs it: macOS asks it for Word's folder
@@ -120,6 +118,23 @@ SELECT = '''on run argv
   end timeout
 end run
 '''
+FIND = '''on run argv
+  set docName to item 1 of argv
+  set needle to item 2 of argv
+  with timeout of 30 seconds
+    tell application id "com.microsoft.Word"
+      tell document docName
+        activate object
+        select (create range start 0 end 0)
+      end tell
+      execute find (find object of selection) find text (item 3 of argv) match case true match wildcards false find format false wrap find find stop
+      set r to text object of selection
+      if (content of r) is not needle then error "Word did not find the selection anchor."
+      return (start of content of r) as text
+    end tell
+  end timeout
+end run
+'''
 ACTIVATE = '''on run argv
   with timeout of 30 seconds
     tell application id "com.microsoft.Word" to activate object document (item 1 of argv)
@@ -142,7 +157,6 @@ PDF = '''on run argv
   with timeout of 120 seconds
     tell application id "com.microsoft.Word"
       save as document (item 1 of argv) file name (item 2 of argv) file format format PDF
-      close document (item 1 of argv) saving no
     end tell
   end timeout
 end run
@@ -183,6 +197,11 @@ def until(condition, what, seconds, step=0.4):
             pass
         time.sleep(step)
     raise Smoke('Timed out waiting for ' + what)
+
+
+def find_position(doc, anchor):
+    query = anchor.replace('^', '^^').replace('\t', '^t').replace('\r', '^p')
+    return int(osa(FIND, doc, anchor, query))
 
 
 def select(doc, text, needle, after=0):
@@ -378,8 +397,18 @@ def run(by_script, keep, template):
         step(got == [{'title': 'Номер договора', 'tag': 'LBV_NUMBER', 'count': 1}] and current['notice'] and current['notice']['kind'] == 'success', '«Сделать полем» made a field of the selection', got)
 
         # 3. The same name on another blank links it to the first field.
+        text = osa(TEXT, SCRATCH_NAME)
         quoted = text.index('«___»', at)
-        select(SCRATCH_NAME, text, '___', quoted)
+        # Content controls can add boundary positions that Word omits from its text.
+        # Locate the entire quoted day first so we never link an adjacent blank.
+        for delta in (0, 1, 2, -1, -2):
+            start = quoted + delta
+            if osa(SELECT, SCRATCH_NAME, start, start + len('«___»')) == '«___»':
+                chosen = osa(SELECT, SCRATCH_NAME, start + 1, start + 4)
+                if chosen == '___':
+                    break
+        else:
+            raise Smoke('Word did not select the blank inside the quoted day.')
         click('[data-action="make-field"]')
         pane({'do': 'set', 'selector': '#d-title', 'value': 'номер договора'})
         pane({'do': 'click', 'selector': '#dialog .primary'})
@@ -389,13 +418,65 @@ def run(by_script, keep, template):
         got = current['view']['document']['fields']
         step(dialog and 'уже есть' in dialog['title'] and got == [{'title': 'Номер договора', 'tag': 'LBV_NUMBER', 'count': 2}], 'The second occurrence joined the first field', got)
 
+        # Remove the temporary link before marking the actual date.
+        before_unlink = osa(TEXT, SCRATCH_NAME)
+        click('[data-action="untag"][data-tag="LBV_NUMBER"]')
+        click('#dialog .primary')
+        step(not state()['view']['document']['fields'] and osa(TEXT, SCRATCH_NAME) == before_unlink,
+             'Both temporary tags are removed without changing the text')
+
+        def mark(key, title, anchor, value=None, rest_of_cell=False):
+            live = osa(TEXT, SCRATCH_NAME)
+            if live.count(anchor) != 1:
+                raise Smoke('Expected exactly one selection anchor for ' + key)
+            start = find_position(SCRATCH_NAME, anchor)
+            if rest_of_cell:
+                offset = live.index(anchor)
+                # Exclude the final paragraph mark of the cell. Word may otherwise
+                # select the entire cell, including text before our anchor.
+                value = live[offset:live.index('\x07', offset)].removesuffix('\r')
+            else:
+                value = anchor if value is None else value
+                start += anchor.index(value)
+            if osa(SELECT, SCRATCH_NAME, start, start + len(value)) != value:
+                raise Smoke('Word did not select the expected text for ' + key)
+            click('[data-action="make-field"]')
+            pane({'do': 'set', 'selector': '#d-title', 'value': title})
+            click('#dialog .primary')
+            current = state()
+            step({'tag': 'LBV_' + key, 'title': title, 'count': 1} in current['view']['document']['fields'],
+                 'Marked ' + key, current['notice'])
+
+        mark('NUMBER', 'Номер договора', 'ЛИЦЕНЗИОННЫЙ ДОГОВОР №__', '__')
+        mark('LICENSE_SCOPE', 'Название лицензии', '«БАЗОВАЯ»', 'БАЗОВАЯ')
+        mark('CITY', 'Город', 'г. Минск\t', 'Минск')
+        mark('DATE', 'Дата договора', '«___» _______________ 20__ года')
+        mark('LICENSEE_PREAMBLE', 'Лицензиат в преамбуле', 'и ____________________, в лице', '____________________')
+        mark('LICENSEE_REPRESENTATIVE', 'В лице', 'в лице ________________,', '________________')
+        mark('LICENSEE_AUTHORITY', 'Основание полномочий', 'действующего на основании _________,', '_________')
+        mark('LICENSEE_PHONE', 'Телефон лицензиата', 'от Лицензиата: телефон: ___________,', '___________')
+        mark('LICENSEE_EMAIL', 'E-mail лицензиата', 'e-mail: ________________;', '________________')
+        mark('LICENSEE', 'Лицензиат', '__________________________________\r\rУНП:____________', '__________________________________')
+        text = osa(TEXT, SCRATCH_NAME)
+        licensor = next(line for line in text.split('\r') if line.startswith('УНП: ') and line[5:].isdigit())
+        mark('LICENSOR_REQUISITES', 'Реквизиты лицензиара', licensor, rest_of_cell=True)
+        mark('LICENSEE_REQUISITES', 'Реквизиты лицензиата', 'УНП:____________', rest_of_cell=True)
+        mark('LICENSEE_SIGNATORY', 'ФИО под подписью', '/__________________', '__________________')
+
         # 4. The place of article 3: the paragraphs of the article, selected whole, with the
         # mark of the last one. How many they are is read from what Word hands back as its text.
+        text = osa(TEXT, SCRATCH_NAME)
         first = text.index('Лицензиат вправе использовать Шрифтовое ПО для встраивания')
         last = text.index('Лицензиат обязуется обеспечить должную защиту', first)
         end = text.index('\r', last) + 1
-        expected = text[first:end].count('\r')
-        chosen = osa(SELECT, SCRATCH_NAME, first + 1, end + 1)
+        article = text[first:end]
+        expected = article.count('\r')
+        # Ask Word for its own positions instead of counting hidden markers in Python.
+        start = find_position(SCRATCH_NAME, 'Лицензиат вправе использовать Шрифтовое ПО для встраивания')
+        last_start = find_position(SCRATCH_NAME, 'Лицензиат обязуется обеспечить должную защиту')
+        chosen = osa(SELECT, SCRATCH_NAME, start, last_start + len(text[last:end]))
+        if chosen != article:
+            raise Smoke('Word did not select exactly the paragraphs of article 3 (got %d chars, expected %d).' % (len(chosen), len(article)))
         click('[data-action="zone"]')
         current = state()
         step(current['view']['document']['zone'] is True, '«Место статьи 3» assigned the selection', '%d characters selected; %s' % (len(chosen), current['notice'] and current['notice']['message']))
@@ -412,12 +493,14 @@ def run(by_script, keep, template):
         saved = library / 'templates/contract.docx'
         marked = controls(saved)
         zone = [control for control in marked if control['tag'] == 'LBP_RIGHTS_ARTICLE_3']
-        fields = {(control['tag'], control['title']) for control in marked if control['tag'].startswith('LBV_')}
-        step(dialog and 'Заменить шаблон' in dialog['title'] and fields == {('LBV_NUMBER', 'Номер договора')} and len(zone) == 1 and zone[0]['paragraphs'] == expected and zone[0]['numbered'],
+        fields = sorted((control['tag'], control['title']) for control in marked if control['tag'].startswith('LBV_'))
+        seed = controls(ROOT / 'word-panel/seed/templates/contract.docx')
+        expected_fields = sorted((entry['tag'], 'В лице' if entry['tag'] == 'LBV_LICENSEE_REPRESENTATIVE' else entry['title'])
+                                 for entry in seed if entry['tag'].startswith('LBV_'))
+        step(dialog and 'Заменить шаблон' in dialog['title'] and fields == expected_fields and len(fields) == 13 and len(zone) == 1 and zone[0]['paragraphs'] == expected == 13 and zone[0]['numbered'],
               'The document became the contract template of the library', '%d fields, place of article 3: %s' % (len(fields), zone and '%d paragraphs, a list: %s' % (zone[0]['paragraphs'], zone[0]['numbered'])))
 
-        # 6. A licence is filled in and two blocks are chosen. The template marked above holds
-        # one field only: the checks are expected to stop the run here until the rest is marked.
+        # 6. Fill the licence using the templates and choose two rights blocks.
         pane({'do': 'tab', 'name': 'licence'})
         for key, value in FILL.items():
             pane({'do': 'set', 'selector': '#f-' + key, 'value': value})
@@ -436,15 +519,17 @@ def run(by_script, keep, template):
         osa(ACTIVATE, SCRATCH_NAME)
         until(lambda: state()['view']['built'], 'the build', 120)
         current = state()
-        folders = sorted(path for path in (library / 'output').iterdir() if path.is_dir())
-        files = sorted(files_of(folders[-1])) if folders else []
-        step(current['view']['built']['documents'] == ['Договор', 'Счёт', 'Акт'] and len(files) == 3, 'Договор, счёт и акт are built into the library', '%s: %s' % (folders[-1].name if folders else '-', ', '.join(files)))
-        OPENED.extend(item for item in files if item in documents() and item not in OPENED)
-        step(True, 'The built documents are in the library (the helper started by a script opens nothing)', ', '.join(files))
+        result = current['view']['built']
+        folder = (library / result['folder']).resolve()
+        if folder.parent != (library / 'output').resolve():
+            raise Smoke('The panel returned a folder outside the test output directory.')
+        built = files_of(folder)
+        files = sorted(built)
+        step(result['documents'] == ['Договор', 'Счёт', 'Акт'] and len(files) == 3, 'Договор, счёт и акт are built into the library', '%s: %s' % (folder.name, ', '.join(files)))
+        if by_script:
+            step(not result['opened'], 'The scripted helper writes files without opening them')
 
         # 7. Read back: what the files say, and what Word shows of them.
-        folder = folders[-1]
-        built = files_of(folder)
         contract = next(path for label, path in built.items() if label.startswith('Договор'))
         body = text_of(contract)
         checked = ['СТФ-2026-042', '«2» декабря 2026 года', 'ООО «Ромашка»', 'действующего на основании Устава']
@@ -454,17 +539,28 @@ def run(by_script, keep, template):
         sums = [label for label, path in built.items() if not label.startswith('Договор') and '1200,50' in text_of(path) and 'одна тысяча двести белорусских рублей 50 копеек' in text_of(path)]
         step(bool(zone) and zone[0]['paragraphs'] == held and zone[0]['numbered'] and len(sums) == 2, 'Article 3 holds the two chosen blocks as one list; the sum is in the invoice and the act',
               '%s paragraphs of %s; the sum is in: %s' % (zone[0]['paragraphs'] if zone else 0, held, ', '.join(sums)))
-        for label, path in built.items():
-            if label not in documents():
-                open_document(path, label)
-            osa(PDF, label, str(WORK / (label[:-5] + '.pdf')))
         pages = OUT_RUN / 'pages'
-        for pdf in sorted(WORK.glob('*.pdf')):
-            subprocess.run([str(PDF2PNG), str(pdf), str(pages / pdf.stem), '1.5'], check=True, capture_output=True)
-        pictures = sorted(str(path.relative_to(ROOT)) for path in pages.rglob('*.png'))
-        step(len(pictures) >= 4, 'Every page of the three documents is rendered', '%d pages in %s' % (len(pictures), pages.relative_to(ROOT)))
+        pdfs = OUT_RUN / 'pdf'
+        pdfs.mkdir()
+        for index, (label, path) in enumerate(sorted(built.items()), 1):
+            copy = WORK / ('Render-%s-%d.docx' % (WORK.name, index))
+            shutil.copyfile(path, copy)
+            open_document(copy, copy.name)
+            pdf = pdfs / (Path(label).stem + '.pdf')
+            osa(PDF, copy.name, str(pdf))
+            step(pdf.is_file() and pdf.stat().st_size > 0, 'Word exported ' + label, str(pdf.relative_to(ROOT)))
+            if PDF2PNG.is_file():
+                folder = pages / pdf.stem
+                subprocess.run([str(PDF2PNG), str(pdf), str(folder), '1.5'], check=True, capture_output=True)
+                count = len(list(folder.glob('*.png')))
+                step(count > 0, 'Rendered ' + label, '%d pages in %s' % (count, folder.relative_to(ROOT)))
+        if not PDF2PNG.is_file():
+            print('— PNG rendering skipped: PDF renderer not found.', flush=True)
     except Halt as halt:
         print('— The run stops here: %s.' % halt, flush=True)
+    except Smoke as error:
+        report.append({'ok': False, 'step': 'The smoke test stopped', 'detail': str(error)})
+        raise
     finally:
         for item in reversed(OPENED):
             try:

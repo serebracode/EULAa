@@ -1,83 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- License Builder for Word: a task pane served from this computer by License Builder Helper.
-     The same file serves Word on Mac and on Windows; only the helper differs. -->
-<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0" xsi:type="TaskPaneApp">
+<!-- Keep the identity and version of the add-in referenced by existing Word documents.
+     The localhost helper serves the current panel; the manifest requests access to edit Word. -->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="TaskPaneApp">
   <Id>72f2ada4-6ddb-456f-8f8d-4c409e1281c8</Id>
-  <Version>3.0.0.0</Version>
-  <ProviderName>SerebroCode</ProviderName>
+  <Version>0.1.0.0</Version>
+  <ProviderName>License Builder · private probe</ProviderName>
   <DefaultLocale>ru-RU</DefaultLocale>
-  <DisplayName DefaultValue="License Builder"/>
-  <Description DefaultValue="Шрифтовые лицензии: поля документа, база прав и сборка договора, счёта и акта на этом компьютере."/>
+  <DisplayName DefaultValue="License Builder · локальная панель"/>
+  <Description DefaultValue="Шрифтовые лицензии: разметка шаблонов и сборка документов на этом компьютере."/>
   <IconUrl DefaultValue="https://localhost:43127/icons/icon-64.png"/>
-  <HighResolutionIconUrl DefaultValue="https://localhost:43127/icons/icon-128.png"/>
-  <SupportUrl DefaultValue="https://localhost:43127/support.html"/>
-  <AppDomains>
-    <AppDomain>https://localhost:43127</AppDomain>
-  </AppDomains>
-  <Hosts>
-    <Host Name="Document"/>
-  </Hosts>
-  <Requirements>
-    <Sets DefaultMinVersion="1.1">
-      <Set Name="WordApi"/>
-    </Sets>
-  </Requirements>
-  <DefaultSettings>
-    <SourceLocation DefaultValue="https://localhost:43127/index.html"/>
-  </DefaultSettings>
+  <SupportUrl DefaultValue="https://localhost:43127/"/>
+  <AppDomains><AppDomain>https://localhost:43127</AppDomain></AppDomains>
+  <Hosts><Host Name="Document"/></Hosts>
+  <Requirements><Sets DefaultMinVersion="1.1"><Set Name="WordApi"/></Sets></Requirements>
+  <DefaultSettings><SourceLocation DefaultValue="https://localhost:43127/index.html"/></DefaultSettings>
   <Permissions>ReadWriteDocument</Permissions>
-  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
-    <Hosts>
-      <Host xsi:type="Document">
-        <DesktopFormFactor>
-          <FunctionFile resid="Functions.Url"/>
-          <ExtensionPoint xsi:type="PrimaryCommandSurface">
-            <OfficeTab id="TabHome">
-              <Group id="LicenseBuilder.Group">
-                <Label resid="Group.Label"/>
-                <Icon>
-                  <bt:Image size="16" resid="Icon16"/>
-                  <bt:Image size="32" resid="Icon32"/>
-                  <bt:Image size="80" resid="Icon80"/>
-                </Icon>
-                <Control xsi:type="Button" id="LicenseBuilder.Open">
-                  <Label resid="Button.Label"/>
-                  <Supertip>
-                    <Title resid="Button.Title"/>
-                    <Description resid="Button.Tip"/>
-                  </Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="Icon16"/>
-                    <bt:Image size="32" resid="Icon32"/>
-                    <bt:Image size="80" resid="Icon80"/>
-                  </Icon>
-                  <Action xsi:type="ShowTaskpane">
-                    <TaskpaneId>LicenseBuilder</TaskpaneId>
-                    <SourceLocation resid="Commands.Url"/>
-                  </Action>
-                </Control>
-              </Group>
-            </OfficeTab>
-          </ExtensionPoint>
-        </DesktopFormFactor>
-      </Host>
-    </Hosts>
-    <Resources>
-      <bt:Images>
-        <bt:Image id="Icon16" DefaultValue="https://localhost:43127/icons/icon-16.png"/>
-        <bt:Image id="Icon32" DefaultValue="https://localhost:43127/icons/icon-32.png"/>
-        <bt:Image id="Icon80" DefaultValue="https://localhost:43127/icons/icon-80.png"/>
-      </bt:Images>
-      <bt:Urls>
-        <bt:Url id="Functions.Url" DefaultValue="https://localhost:43127/commands.js"/>
-        <bt:Url id="Commands.Url" DefaultValue="https://localhost:43127/index.html"/>
-      </bt:Urls>
-      <bt:ShortStrings>
-        <bt:String id="Group.Label" DefaultValue="Шрифтовые лицензии"/>
-        <bt:String id="Button.Label" DefaultValue="License Builder"/>
-        <bt:String id="Button.Title" DefaultValue="License Builder"/>
-        <bt:String id="Button.Tip" DefaultValue="Открыть панель лицензий: поля документа, база прав и сборка."/>
-      </bt:ShortStrings>
-    </Resources>
-  </VersionOverrides>
 </OfficeApp>

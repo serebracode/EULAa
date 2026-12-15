@@ -16,7 +16,6 @@ SOURCES = sorted((ROOT / 'word-panel/macos').glob('*.swift'))
 MANIFEST = ROOT / 'word-panel/manifest.xml'
 WEB = ROOT / 'word-panel/web'
 APP = '{http://schemas.microsoft.com/office/appforoffice/1.1}'
-NS = {'ov': 'http://schemas.microsoft.com/office/taskpaneappversionoverrides', 'bt': 'http://schemas.microsoft.com/office/officeappbasictypes/1.0'}
 SHARED = {}  # one build for every class in this module
 GITHUB = 'https://api.github.com'
 
@@ -399,15 +398,15 @@ class Https(unittest.TestCase):
         self.assertEqual(self.call('GET', '/api/status')[0], 200, 'the helper on the port is left alone')
 
     # ---- the manifest ------------------------------------------------------------------------------
-    def test_manifest_installs_and_takes_the_place_of_the_probe(self):
+    def test_manifest_installs_under_the_original_name(self):
         target = self.work / 'wef'
         target.mkdir()
-        (target / 'LicenseBuilderLocalProbe.xml').write_text('probe', encoding='utf-8')
+        (target / 'LicenseBuilder.xml').write_text('duplicate', encoding='utf-8')
         run = lambda: subprocess.run([str(self.binary), '--manifest', str(MANIFEST), str(target)], capture_output=True, text=True, timeout=60)
         self.assertEqual(run().stdout.strip(), 'installed')
         self.assertEqual(run().stdout.strip(), 'unchanged')
-        self.assertEqual((target / 'LicenseBuilder.xml').read_bytes(), MANIFEST.read_bytes())
-        self.assertEqual(sorted(os.listdir(target)), ['LicenseBuilder.xml'])
+        self.assertEqual((target / 'LicenseBuilderLocalProbe.xml').read_bytes(), MANIFEST.read_bytes())
+        self.assertEqual(sorted(os.listdir(target)), ['LicenseBuilderLocalProbe.xml'])
         fresh = str(target / 'missing/folder')
         self.assertEqual(subprocess.run([str(self.binary), '--manifest', str(MANIFEST), fresh], capture_output=True, text=True, timeout=60).stdout.strip(), 'installed', 'a folder that is not there yet is made')
         self.assertEqual(subprocess.run([str(self.binary), '--manifest', str(MANIFEST), fresh], capture_output=True, text=True, timeout=60).stdout.strip(), 'unchanged')
@@ -416,22 +415,18 @@ class Https(unittest.TestCase):
         root = E.parse(MANIFEST).getroot()
         self.assertEqual(root.tag, APP + 'OfficeApp')
         self.assertEqual(root.findtext(APP + 'Id'), '72f2ada4-6ddb-456f-8f8d-4c409e1281c8')
-        self.assertRegex(root.findtext(APP + 'Version'), r'^\d+\.\d+\.\d+\.\d+$')
+        self.assertEqual(root.findtext(APP + 'Version'), '0.1.0.0', 'existing documents reference this version')
         self.assertEqual(root.findtext(APP + 'Permissions'), 'ReadWriteDocument', 'the pane marks fields in the document')
         self.assertEqual(root.find(APP + 'Hosts')[0].get('Name'), 'Document')
         self.assertEqual(root.find(APP + 'DefaultSettings/' + APP + 'SourceLocation').get('DefaultValue'), 'https://localhost:43127/index.html')
         self.assertIn('https://localhost:43127', [node.text for node in root.findall(APP + 'AppDomains/' + APP + 'AppDomain')])
-        button = root.find('ov:VersionOverrides/ov:Hosts/ov:Host/ov:DesktopFormFactor/ov:ExtensionPoint/ov:OfficeTab/ov:Group/ov:Control', NS)
-        xsi = '{http://www.w3.org/2001/XMLSchema-instance}'
-        self.assertEqual(button.get(xsi + 'type'), 'Button')
-        self.assertEqual(button.find('ov:Action', NS).get(xsi + 'type'), 'ShowTaskpane')
-        self.assertEqual({image.get('size') for image in button.find('ov:Icon', NS)}, {'16', '32', '80'})
-        # Everything the manifest names is a file the helper serves, and nothing comes from anywhere else.
+        self.assertFalse(any(node.tag.endswith('}VersionOverrides') for node in root), 'use the task pane manifest verified with the existing DOCX')
+        # Everything the manifest names is served by the local helper.
         urls = {node.get('DefaultValue') for node in root.iter() if node.get('DefaultValue', '').startswith('https://localhost:43127/')}
-        self.assertEqual(urls, {'https://localhost:43127/' + name for name in ['index.html', 'commands.js', 'support.html', 'icons/icon-16.png', 'icons/icon-32.png', 'icons/icon-64.png', 'icons/icon-80.png', 'icons/icon-128.png']})
+        self.assertEqual(urls, {'https://localhost:43127/' + name for name in ['', 'index.html', 'icons/icon-64.png']})
         self.assertEqual({node.get('DefaultValue') for node in root.iter() if node.get('DefaultValue', '').startswith('http')}, urls)
         for url in sorted(urls):
-            path = WEB / url.split('/', 3)[3]
+            path = WEB / (url.split('/', 3)[3] or 'index.html')
             self.assertTrue(path.is_file(), url)
         self.assertIn(b'"use strict"', (WEB / 'commands.js').read_bytes())
 

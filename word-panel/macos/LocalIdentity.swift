@@ -128,9 +128,9 @@ enum LocalIdentity {
 // The add-in as Word sideloads it: one file in Word's own folder of add-ins.
 enum WordManifest {
     static var folder: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Containers/com.microsoft.Word/Data/Documents/wef") }
-    static let name = "LicenseBuilder.xml"
-    // The earlier probe of the same add-in: it gives way to this one.
-    static let earlier = "LicenseBuilderLocalProbe.xml"
+    // Retain the filename used by the original local add-in. Remove the duplicate from 3.0.
+    static let name = "LicenseBuilderLocalProbe.xml"
+    static let earlier = "LicenseBuilder.xml"
     static var target: URL { folder.appendingPathComponent(name) }
 
     // Puts the add-in where Word loads it from at start. Says whether anything changed and
