@@ -34,6 +34,17 @@ home="${HOME}"
   "$home/Library/Application Support/LicenseBuilderHelper" \
   "$home/Library/Application Support/LicenseBuilderPanelProbe"
 
+# Remove only the localhost certificates created by EULAa and its earlier probe.
+# GitHub tokens and every unrelated Keychain item are left untouched.
+keychain="$home/Library/Keychains/login.keychain-db"
+for certificate_name in "EULAa Local" "License Builder Local" "License Builder Local Panel Probe"; do
+  /usr/bin/security find-certificate -a -c "$certificate_name" -Z "$keychain" 2>/dev/null \
+    | /usr/bin/awk '/SHA-1 hash:/{print $3}' \
+    | while read -r hash; do
+        [ -n "$hash" ] && /usr/bin/security delete-certificate -Z "$hash" "$keychain" >/dev/null 2>&1 || true
+      done
+done
+
 # Remove the helper's preference domain, never the document library.
 /usr/bin/defaults delete com.serebracode.licensebuilder.helper >/dev/null 2>&1 || true
 
