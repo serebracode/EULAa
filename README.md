@@ -30,6 +30,8 @@ The pane supports RU and EN. **Auto** follows Word’s display language, with En
 
 See [docs/quick-start.md](docs/quick-start.md), [docs/word-installer.md](docs/word-installer.md), and [docs/troubleshooting.md](docs/troubleshooting.md).
 
+To remove an earlier macOS installation before a clean install, run `bash word-panel/uninstall-eulaa.command`. It removes only the helper, agent, Word manifest, and local certificate; the document library and Keychain tokens remain.
+
 Add-in source: [Word manifest](word-panel/manifest.xml) · [local macOS package build](word-panel/build-pkg.sh) · [GitHub repository](https://github.com/serebracode/EULAa).
 
 ## Build locally
