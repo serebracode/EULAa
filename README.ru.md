@@ -30,7 +30,7 @@ EULAa — локальная надстройка Word для разметки D
 
 Подробности находятся в [быстром старте](docs/quick-start.md), [инструкции установщика](docs/word-installer.md) и [таблице ошибок](docs/troubleshooting.md).
 
-Чтобы очистить старую установку перед новой, дважды откройте `word-panel/uninstall-eulaa.command` или выполните `bash word-panel/uninstall-eulaa.command`. Скрипт удаляет только помощник, агент, манифест Word и локальный сертификат; библиотека документов и токены Keychain сохраняются.
+Чтобы очистить старую установку перед новой, дважды откройте `EULAa Uninstall.command` рядом с приложением в «Программах» или выполните `bash word-panel/uninstall-eulaa.command` из исходников. Скрипт удаляет только помощник, агент, манифест Word и локальный сертификат; библиотека документов и токены Keychain сохраняются.
 
 Исходники надстройки — [манифест Word](word-panel/manifest.xml), [локальная сборка пакета macOS](word-panel/build-pkg.sh) и [репозиторий GitHub](https://github.com/serebracode/EULAa).
 
